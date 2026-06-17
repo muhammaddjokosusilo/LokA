@@ -1,0 +1,357 @@
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Platform, Alert } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { supabase } from '../lib/supabase';
+
+type Course = {
+  id: number;
+  title: string;
+  price: number;
+};
+
+export default function CheckoutScreen() {
+  const { courseId } = useLocalSearchParams();
+  const [selectedMethod, setSelectedMethod] = useState('');
+  const [proofUploaded, setProofUploaded] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [course, setCourse] = useState<Course | null>(null);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data?.user) setUserId(data.user.id);
+    });
+    
+    if (courseId) {
+      fetchCourse(parseInt(courseId as string));
+    } else {
+      // Fallback: ambil course dari profile user jika login tanpa register ulang
+      fetchCourseFromProfile();
+    }
+  }, [courseId]);
+
+  const fetchCourse = async (id: number) => {
+    const { data } = await supabase.from('courses').select('*').eq('id', id).single();
+    if (data) setCourse(data);
+  };
+
+  const fetchCourseFromProfile = async () => {
+    const { data: authData } = await supabase.auth.getUser();
+    if (authData?.user) {
+      const { data: profile } = await supabase.from('profiles').select('course_id').eq('id', authData.user.id).single();
+      if (profile?.course_id) fetchCourse(profile.course_id);
+    }
+  };
+
+  const paymentMethods = [
+    { id: 'Bank Transfer', name: 'Transfer Bank (BCA, Mandiri, BNI)', icon: '🏦' },
+    { id: 'DANA', name: 'DANA', icon: '📱' },
+    { id: 'QRIS', name: 'QRIS', icon: '🔳' },
+  ];
+
+  const handleConfirm = async () => {
+    if (!userId || !course) {
+      const msg = 'Anda harus login dan memiliki course untuk dibayar.';
+      if (Platform.OS === 'web') alert(msg); else Alert.alert('Error', msg);
+      return;
+    }
+
+    setLoading(true);
+    const methodObj = paymentMethods.find(m => m.id === selectedMethod);
+
+    const { error } = await supabase.from('payments').insert([{
+      user_id: userId,
+      course_id: course.id,
+      amount: course.price,
+      payment_method: methodObj?.name || selectedMethod,
+      proof_url: 'dummy_proof_url.jpg',
+      status: 'pending'
+    }]);
+
+    if (error) {
+      if (Platform.OS === 'web') alert(`Gagal: ${error.message}`);
+      else Alert.alert('Error', error.message);
+    } else {
+      setIsSubmitted(true);
+    }
+    setLoading(false);
+  };
+
+  if (isSubmitted) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.successCard}>
+          <Text style={styles.successIcon}>✅</Text>
+          <Text style={styles.title}>Pembayaran Berhasil Dikirim!</Text>
+          <Text style={styles.subtitle}>
+            Bukti pembayaran Anda sedang diproses oleh admin. Kredensial akun (password) akan dikirimkan ke email Anda setelah pembayaran dikonfirmasi. Anda dapat mengubah password sewaktu-waktu di pengaturan profil.
+          </Text>
+          <TouchableOpacity style={styles.primaryBtn} onPress={() => router.push('/')}>
+            <Text style={styles.primaryBtnText}>Kembali ke Beranda</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContainer}>
+      <View style={styles.card}>
+        <Text style={styles.title}>Bayar Course</Text>
+        <Text style={styles.subtitle}>Selesaikan pembayaran Anda untuk mendapatkan akses ke seluruh materi selama 1 tahun.</Text>
+
+        <View style={styles.orderSummary}>
+          <Text style={styles.summaryTitle}>Ringkasan Pesanan</Text>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryItem}>{course ? course.title : 'Akses Course LokA'} (1 Tahun)</Text>
+            <Text style={styles.summaryPrice}>Rp {course ? course.price.toLocaleString('id-ID') : '...'}</Text>
+          </View>
+          <View style={styles.divider} />
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryTotalText}>Total Pembayaran</Text>
+            <Text style={styles.summaryTotalAmount}>Rp {course ? course.price.toLocaleString('id-ID') : '...'}</Text>
+          </View>
+        </View>
+
+        <Text style={styles.sectionTitle}>Pilih Metode Pembayaran</Text>
+        {paymentMethods.map(method => (
+          <TouchableOpacity 
+            key={method.id} 
+            style={[styles.methodCard, selectedMethod === method.id && styles.methodCardActive]}
+            onPress={() => setSelectedMethod(method.id)}
+          >
+            <Text style={styles.methodIcon}>{method.icon}</Text>
+            <Text style={[styles.methodName, selectedMethod === method.id && styles.methodNameActive]}>
+              {method.name}
+            </Text>
+          </TouchableOpacity>
+        ))}
+
+        {selectedMethod ? (
+          <View style={styles.uploadSection}>
+            <Text style={styles.sectionTitle}>Upload Bukti Pembayaran</Text>
+            <Text style={styles.uploadDesc}>Silakan transfer ke rekening/nomor sesuai metode yang dipilih, lalu unggah bukti transfer di bawah ini.</Text>
+            
+            <TouchableOpacity 
+              style={[styles.uploadBtn, proofUploaded && styles.uploadBtnSuccess]} 
+              onPress={() => setProofUploaded(true)}
+            >
+              <Text style={[styles.uploadBtnText, proofUploaded && styles.uploadBtnTextSuccess]}>
+                {proofUploaded ? '✅ Bukti Berhasil Diunggah' : 'Pilih File Bukti Pembayaran'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
+        <TouchableOpacity 
+          style={[styles.primaryBtn, (!selectedMethod || !proofUploaded || loading) && styles.primaryBtnDisabled]} 
+          disabled={!selectedMethod || !proofUploaded || loading}
+          onPress={handleConfirm}
+        >
+          <Text style={styles.primaryBtnText}>{loading ? 'Memproses...' : 'Konfirmasi Pembayaran'}</Text>
+        </TouchableOpacity>
+        
+        <TouchableOpacity style={styles.cancelBtn} onPress={() => router.back()}>
+          <Text style={styles.cancelBtnText}>Batal</Text>
+        </TouchableOpacity>
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FFF8F0',
+  },
+  scrollContainer: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+    paddingVertical: 40,
+  },
+  card: {
+    width: '100%',
+    maxWidth: 600,
+    backgroundColor: '#FFF',
+    padding: 30,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  successCard: {
+    width: '100%',
+    maxWidth: 500,
+    backgroundColor: '#FFF',
+    padding: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+    alignSelf: 'center',
+    marginTop: 100,
+  },
+  successIcon: {
+    fontSize: 60,
+    marginBottom: 20,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#2A1711',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  subtitle: {
+    fontSize: 15,
+    color: '#555',
+    marginBottom: 30,
+    textAlign: 'center',
+    lineHeight: 22,
+  },
+  orderSummary: {
+    backgroundColor: '#FAFAFA',
+    borderWidth: 1,
+    borderColor: '#EFEFEF',
+    borderRadius: 8,
+    padding: 20,
+    marginBottom: 30,
+  },
+  summaryTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 16,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  summaryItem: {
+    fontSize: 15,
+    color: '#555',
+  },
+  summaryPrice: {
+    fontSize: 15,
+    color: '#333',
+    fontWeight: '600',
+  },
+  divider: {
+    height: 1,
+    backgroundColor: '#EFEFEF',
+    marginVertical: 12,
+  },
+  summaryTotalText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#2A1711',
+  },
+  summaryTotalAmount: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#8B4513',
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 12,
+  },
+  methodCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#DDD',
+    borderRadius: 8,
+    marginBottom: 12,
+    backgroundColor: '#FFF',
+  },
+  methodCardActive: {
+    borderColor: '#8B4513',
+    backgroundColor: '#FFF8F0',
+  },
+  methodIcon: {
+    fontSize: 24,
+    marginRight: 16,
+  },
+  methodName: {
+    fontSize: 16,
+    color: '#555',
+    fontWeight: '500',
+  },
+  methodNameActive: {
+    color: '#8B4513',
+    fontWeight: 'bold',
+  },
+  uploadSection: {
+    marginTop: 20,
+    marginBottom: 30,
+    padding: 20,
+    backgroundColor: '#FAFAFA',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#EFEFEF',
+  },
+  uploadDesc: {
+    fontSize: 14,
+    color: '#666',
+    marginBottom: 16,
+    lineHeight: 20,
+  },
+  uploadBtn: {
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: '#8B4513',
+    padding: 20,
+    borderRadius: 8,
+    alignItems: 'center',
+    backgroundColor: '#FFF',
+  },
+  uploadBtnSuccess: {
+    borderColor: '#4CAF50',
+    backgroundColor: '#E8F5E9',
+    borderStyle: 'solid',
+  },
+  uploadBtnText: {
+    color: '#8B4513',
+    fontWeight: '600',
+    fontSize: 15,
+  },
+  uploadBtnTextSuccess: {
+    color: '#4CAF50',
+  },
+  primaryBtn: {
+    backgroundColor: '#8B4513',
+    padding: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  primaryBtnDisabled: {
+    backgroundColor: '#CCC',
+  },
+  primaryBtnText: {
+    color: '#FFF',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  cancelBtn: {
+    padding: 16,
+    alignItems: 'center',
+  },
+  cancelBtnText: {
+    color: '#555',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+});

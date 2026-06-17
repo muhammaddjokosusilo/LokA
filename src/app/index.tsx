@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, useWindowDimensions, Platform } from 'react-native';
+import { router } from 'expo-router';
 
 export default function App() {
   const { width } = useWindowDimensions();
@@ -21,10 +22,10 @@ export default function App() {
         )}
 
         <View style={styles.authContainer}>
-          <TouchableOpacity style={styles.loginBtn}>
+          <TouchableOpacity style={styles.loginBtn} onPress={() => router.push('/login')}>
             <Text style={styles.loginText}>Login</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.registerBtn}>
+          <TouchableOpacity style={styles.registerBtn} onPress={() => router.push('/register')}>
             <Text style={styles.registerText}>Register</Text>
           </TouchableOpacity>
         </View>
