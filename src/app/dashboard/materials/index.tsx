@@ -7,7 +7,7 @@ type Material = {
   id: number;
   title: string;
   order_index: number;
-  duration?: string;
+  duration_minutes?: number;
 };
 
 export default function MaterialsList() {
@@ -32,7 +32,7 @@ export default function MaterialsList() {
     }
 
     const { data: mats } = await supabase.from('materials').select('*').eq('course_id', profile.course_id).order('order_index');
-    const { data: progress } = await supabase.from('user_progress').select('material_id').eq('user_id', userId).eq('status', 'completed');
+    const { data: progress } = await supabase.from('user_progress').select('material_id').eq('user_id', userId);
     
     if (mats) {
       const completedIds = progress?.map(p => p.material_id) || [];
@@ -51,7 +51,7 @@ export default function MaterialsList() {
         return {
           ...mat,
           status,
-          duration: mat.duration || '60 Menit' // Fallback
+          duration: mat.duration_minutes ? `${mat.duration_minutes} Menit` : '60 Menit' // Fallback
         };
       });
 

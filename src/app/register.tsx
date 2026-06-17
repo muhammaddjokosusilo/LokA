@@ -24,6 +24,11 @@ export default function RegisterScreen() {
 
   const fetchCourses = async () => {
     const { data, error } = await supabase.from('courses').select('*').order('id');
+    if (error) {
+      if (Platform.OS === 'web') alert(`Gagal memuat course: ${error.message}`); 
+      else Alert.alert('Error', `Gagal memuat course: ${error.message}`);
+      return;
+    }
     if (data) {
       setCourses(data);
       if (data.length > 0) setSelectedCourseId(data[0].id);
@@ -44,26 +49,32 @@ export default function RegisterScreen() {
     }
 
     setLoading(true);
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          full_name: fullName,
-          course_id: selectedCourseId.toString()
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: fullName,
+            course_id: selectedCourseId.toString()
+          }
         }
+      });
+
+      if (error) {
+        if (Platform.OS === 'web') alert(`Gagal mendaftar: ${error.message}`);
+        else Alert.alert('Gagal', error.message);
+        setLoading(false);
+        return;
       }
-    });
 
-    if (error) {
-      if (Platform.OS === 'web') alert(`Gagal mendaftar: ${error.message}`);
-      else Alert.alert('Gagal', error.message);
+      router.push({ pathname: '/checkout', params: { courseId: selectedCourseId.toString() } });
+    } catch (err: any) {
+      if (Platform.OS === 'web') alert(`Terjadi kesalahan: ${err.message}`);
+      else Alert.alert('Error', err.message);
+    } finally {
       setLoading(false);
-      return;
     }
-
-    router.push({ pathname: '/checkout', params: { courseId: selectedCourseId } });
-    setLoading(false);
   };
 
   return (

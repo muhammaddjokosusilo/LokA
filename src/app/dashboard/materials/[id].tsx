@@ -20,6 +20,8 @@ export default function MaterialDetail() {
   const [material, setMaterial] = useState<Material | null>(null);
   const [nextMaterialId, setNextMaterialId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isLocked, setIsLocked] = useState(false);
+  const [isCompleted, setIsCompleted] = useState(false);
 
   useEffect(() => {
     fetchMaterial();
@@ -31,6 +33,32 @@ export default function MaterialDetail() {
     if (matData) {
       setMaterial(matData);
       
+      const { data: authData } = await supabase.auth.getUser();
+      if (authData?.user) {
+        const userId = authData.user.id;
+        
+        // Fetch all progress
+        const { data: progress } = await supabase.from('user_progress').select('material_id').eq('user_id', userId);
+        const completedIds = progress?.map(p => p.material_id) || [];
+        
+        if (completedIds.includes(matData.id)) {
+          setIsCompleted(true);
+        } else {
+          // Check if previous materials are completed
+          const { data: previousMats } = await supabase.from('materials')
+            .select('id')
+            .eq('course_id', matData.course_id)
+            .lt('order_index', matData.order_index);
+            
+          if (previousMats) {
+            const allPreviousCompleted = previousMats.every(pm => completedIds.includes(pm.id));
+            if (!allPreviousCompleted) {
+              setIsLocked(true);
+            }
+          }
+        }
+      }
+
       const { data: nextData } = await supabase.from('materials')
         .select('id')
         .eq('course_id', matData.course_id)
@@ -78,6 +106,19 @@ export default function MaterialDetail() {
     );
   }
 
+  if (isLocked) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <Text style={{ fontSize: 40, marginBottom: 16 }}>🔒</Text>
+        <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#333' }}>Materi Terkunci</Text>
+        <Text style={{ marginTop: 8, color: '#666', textAlign: 'center', paddingHorizontal: 20 }}>Anda harus menyelesaikan materi sebelumnya untuk mengakses materi ini.</Text>
+        <TouchableOpacity style={{ marginTop: 20, backgroundColor: '#8B4513', paddingVertical: 10, paddingHorizontal: 20, borderRadius: 6 }} onPress={() => router.back()}>
+          <Text style={{ color: '#FFF', fontWeight: 'bold' }}>Kembali</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
   const embedUrl = getEmbedUrl(material.video_url);
 
   return (
@@ -88,7 +129,10 @@ export default function MaterialDetail() {
 
       <View style={[styles.mainLayout, isLargeScreen && styles.mainLayoutLarge]}>
         <View style={styles.videoSection}>
-          <Text style={styles.moduleBadge}>Modul {material.order_index}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+            <Text style={styles.moduleBadge}>Modul {material.order_index}</Text>
+            {isCompleted && <Text style={styles.completedBadge}>✅ Selesai</Text>}
+          </View>
           <Text style={styles.title}>{material.title}</Text>
           
           <View style={styles.videoContainer}>
@@ -160,7 +204,8 @@ const styles = StyleSheet.create({
   mainLayoutLarge: { flexDirection: 'row' },
   videoSection: { flex: 2.5, width: '100%' },
   sidebarSection: { flex: 1, gap: 20, width: '100%' },
-  moduleBadge: { fontSize: 14, color: '#8B4513', fontWeight: 'bold', marginBottom: 8 },
+  moduleBadge: { fontSize: 14, color: '#8B4513', fontWeight: 'bold' },
+  completedBadge: { fontSize: 14, color: '#4CAF50', fontWeight: 'bold' },
   title: { fontSize: 28, fontWeight: 'bold', color: '#2A1711', marginBottom: 20 },
   videoContainer: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000', borderRadius: 12, overflow: 'hidden', marginBottom: 24 },
   videoPlaceholder: { flex: 1, justifyContent: 'center', alignItems: 'center' },

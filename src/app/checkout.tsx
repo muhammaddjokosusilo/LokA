@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Platform, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Platform, Alert, ActivityIndicator } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import * as DocumentPicker from 'expo-document-picker';
 import { supabase } from '../lib/supabase';
 
 type Course = {
@@ -13,35 +14,63 @@ export default function CheckoutScreen() {
   const { courseId } = useLocalSearchParams();
   const [selectedMethod, setSelectedMethod] = useState('');
   const [proofUploaded, setProofUploaded] = useState(false);
+  const [proofUrl, setProofUrl] = useState<string | null>(null);
+  const [proofFileName, setProofFileName] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [course, setCourse] = useState<Course | null>(null);
 
+  // Safely parse courseId — useLocalSearchParams can return string | string[]
+  const parsedCourseId = Array.isArray(courseId)
+    ? parseInt(courseId[0], 10)
+    : courseId
+      ? parseInt(courseId, 10)
+      : NaN;
+
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      if (data?.user) setUserId(data.user.id);
-    });
-    
-    if (courseId) {
-      fetchCourse(parseInt(courseId as string));
-    } else {
-      // Fallback: ambil course dari profile user jika login tanpa register ulang
-      fetchCourseFromProfile();
-    }
-  }, [courseId]);
+    const init = async () => {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData?.user) {
+        const msg = 'Sesi login tidak ditemukan. Silakan login kembali.';
+        if (Platform.OS === 'web') alert(msg); else Alert.alert('Error', msg);
+        return;
+      }
+      setUserId(authData.user.id);
+
+      if (!isNaN(parsedCourseId)) {
+        fetchCourse(parsedCourseId);
+      } else {
+        // Fallback: ambil course dari profile user jika login tanpa register ulang
+        const { data: profile, error: profileError } = await supabase
+          .from('profiles')
+          .select('course_id')
+          .eq('id', authData.user.id)
+          .single();
+
+        if (profileError) {
+          const msg = `Gagal memuat profil: ${profileError.message}`;
+          if (Platform.OS === 'web') alert(msg); else Alert.alert('Error', msg);
+          return;
+        }
+        if (profile?.course_id) {
+          fetchCourse(profile.course_id);
+        }
+      }
+    };
+
+    init();
+  }, [parsedCourseId]);
 
   const fetchCourse = async (id: number) => {
-    const { data } = await supabase.from('courses').select('*').eq('id', id).single();
-    if (data) setCourse(data);
-  };
-
-  const fetchCourseFromProfile = async () => {
-    const { data: authData } = await supabase.auth.getUser();
-    if (authData?.user) {
-      const { data: profile } = await supabase.from('profiles').select('course_id').eq('id', authData.user.id).single();
-      if (profile?.course_id) fetchCourse(profile.course_id);
+    const { data, error } = await supabase.from('courses').select('*').eq('id', id).single();
+    if (error) {
+      const msg = `Gagal memuat data course: ${error.message}`;
+      if (Platform.OS === 'web') alert(msg); else Alert.alert('Error', msg);
+      return;
     }
+    if (data) setCourse(data);
   };
 
   const paymentMethods = [
@@ -50,9 +79,78 @@ export default function CheckoutScreen() {
     { id: 'QRIS', name: 'QRIS', icon: '🔳' },
   ];
 
+  const handlePickProof = async () => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['image/*', 'application/pdf'],
+        copyToCacheDirectory: true,
+      });
+
+      if (result.canceled || !result.assets || result.assets.length === 0) {
+        return; // User cancelled
+      }
+
+      const file = result.assets[0];
+
+      if (!userId) {
+        const msg = 'Anda harus login terlebih dahulu.';
+        if (Platform.OS === 'web') alert(msg); else Alert.alert('Error', msg);
+        return;
+      }
+
+      setUploading(true);
+
+      // Read the file and upload to Supabase Storage
+      const fileExt = file.name.split('.').pop() || 'jpg';
+      const fileName = `${userId}_${Date.now()}.${fileExt}`;
+      const filePath = `payment-proofs/${fileName}`;
+
+      // Fetch the file as blob
+      const response = await fetch(file.uri);
+      const blob = await response.blob();
+
+      // Convert blob to ArrayBuffer for Supabase upload
+      const arrayBuffer = await new Response(blob).arrayBuffer();
+
+      const { error: uploadError } = await supabase.storage
+        .from('documents')
+        .upload(filePath, arrayBuffer, {
+          contentType: file.mimeType || 'application/octet-stream',
+          upsert: true,
+        });
+
+      if (uploadError) {
+        const msg = `Gagal mengunggah bukti: ${uploadError.message}`;
+        if (Platform.OS === 'web') alert(msg); else Alert.alert('Upload Gagal', msg);
+        setUploading(false);
+        return;
+      }
+
+      // Get the public URL
+      const { data: urlData } = supabase.storage
+        .from('documents')
+        .getPublicUrl(filePath);
+
+      setProofUrl(urlData.publicUrl);
+      setProofFileName(file.name);
+      setProofUploaded(true);
+      setUploading(false);
+    } catch (err: any) {
+      const msg = `Terjadi kesalahan saat mengunggah: ${err.message || err}`;
+      if (Platform.OS === 'web') alert(msg); else Alert.alert('Error', msg);
+      setUploading(false);
+    }
+  };
+
   const handleConfirm = async () => {
     if (!userId || !course) {
       const msg = 'Anda harus login dan memiliki course untuk dibayar.';
+      if (Platform.OS === 'web') alert(msg); else Alert.alert('Error', msg);
+      return;
+    }
+
+    if (!proofUrl) {
+      const msg = 'Silakan unggah bukti pembayaran terlebih dahulu.';
       if (Platform.OS === 'web') alert(msg); else Alert.alert('Error', msg);
       return;
     }
@@ -65,7 +163,7 @@ export default function CheckoutScreen() {
       course_id: course.id,
       amount: course.price,
       payment_method: methodObj?.name || selectedMethod,
-      proof_url: 'dummy_proof_url.jpg',
+      proof_url: proofUrl,
       status: 'pending'
     }]);
 
@@ -135,18 +233,26 @@ export default function CheckoutScreen() {
             
             <TouchableOpacity 
               style={[styles.uploadBtn, proofUploaded && styles.uploadBtnSuccess]} 
-              onPress={() => setProofUploaded(true)}
+              onPress={handlePickProof}
+              disabled={uploading}
             >
-              <Text style={[styles.uploadBtnText, proofUploaded && styles.uploadBtnTextSuccess]}>
-                {proofUploaded ? '✅ Bukti Berhasil Diunggah' : 'Pilih File Bukti Pembayaran'}
-              </Text>
+              {uploading ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <ActivityIndicator color="#8B4513" size="small" />
+                  <Text style={styles.uploadBtnText}>Mengunggah...</Text>
+                </View>
+              ) : (
+                <Text style={[styles.uploadBtnText, proofUploaded && styles.uploadBtnTextSuccess]}>
+                  {proofUploaded ? `✅ ${proofFileName || 'Bukti Berhasil Diunggah'}` : 'Pilih File Bukti Pembayaran'}
+                </Text>
+              )}
             </TouchableOpacity>
           </View>
         ) : null}
 
         <TouchableOpacity 
-          style={[styles.primaryBtn, (!selectedMethod || !proofUploaded || loading) && styles.primaryBtnDisabled]} 
-          disabled={!selectedMethod || !proofUploaded || loading}
+          style={[styles.primaryBtn, (!selectedMethod || !proofUploaded || loading || uploading) && styles.primaryBtnDisabled]} 
+          disabled={!selectedMethod || !proofUploaded || loading || uploading}
           onPress={handleConfirm}
         >
           <Text style={styles.primaryBtnText}>{loading ? 'Memproses...' : 'Konfirmasi Pembayaran'}</Text>

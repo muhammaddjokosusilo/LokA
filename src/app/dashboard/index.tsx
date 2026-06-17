@@ -1,7 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, useWindowDimensions, Platform, Alert } from 'react-native';
 import { router } from 'expo-router';
 import { supabase } from '../../lib/supabase';
+
+const REQUIRED_DOCUMENTS = 10;
+
+const showAlert = (title: string, msg: string) => {
+  if (Platform.OS === 'web') {
+    alert(`${title}\n${msg}`);
+  } else {
+    Alert.alert(title, msg);
+  }
+};
 
 export default function DashboardIndex() {
   const { width } = useWindowDimensions();
@@ -12,9 +22,12 @@ export default function DashboardIndex() {
   const [courseId, setCourseId] = useState<number | null>(null);
   const [courseName, setCourseName] = useState('');
   const [documentsCount, setDocumentsCount] = useState(0);
+  const [approvedDocsCount, setApprovedDocsCount] = useState(0);
   const [completedMaterials, setCompletedMaterials] = useState<any[]>([]);
   const [nextMaterial, setNextMaterial] = useState<any>(null);
-  const [progress, setProgress] = useState(0);
+  const [materiProgress, setMateriProgress] = useState(0);
+  const [docProgress, setDocProgress] = useState(0);
+  const [overallProgress, setOverallProgress] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -23,47 +36,104 @@ export default function DashboardIndex() {
 
   const fetchDashboardData = async () => {
     setLoading(true);
-    const { data: authData } = await supabase.auth.getUser();
-    if (!authData?.user) return;
-
-    const userId = authData.user.id;
-
-    // 1. Fetch Profile
-    const { data: profile } = await supabase.from('profiles').select('*').eq('id', userId).single();
-    if (profile) {
-      setUserName(profile.full_name);
-      if (profile.subscription_end_date) setSubscriptionEnd(new Date(profile.subscription_end_date));
-      if (profile.course_id) setCourseId(profile.course_id);
-    }
-
-    // 2. Fetch Course Name
-    if (profile?.course_id) {
-      const { data: course } = await supabase.from('courses').select('title').eq('id', profile.course_id).single();
-      if (course) setCourseName(course.title);
-    }
-
-    // 3. Document Count
-    const { count: docsCount } = await supabase.from('documents').select('*', { count: 'exact', head: true }).eq('user_id', userId);
-    setDocumentsCount(docsCount || 0);
-
-    // 4. Fetch Progress & Materials
-    const { data: materials } = await supabase.from('materials').select('*').eq('course_id', profile?.course_id || 0).order('order_index');
-    const { data: userProgress } = await supabase.from('user_progress').select('*').eq('user_id', userId).eq('status', 'completed');
-    
-    if (materials && userProgress) {
-      const completedIds = userProgress.map(p => p.material_id);
-      const completed = materials.filter(m => completedIds.includes(m.id));
-      setCompletedMaterials(completed.slice(0, 3)); // show top 3
-      
-      const next = materials.find(m => !completedIds.includes(m.id));
-      setNextMaterial(next);
-
-      if (materials.length > 0) {
-        setProgress(Math.round((completed.length / materials.length) * 100));
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError) {
+        showAlert('Error', authError.message);
+        setLoading(false);
+        return;
       }
-    }
+      if (!authData?.user) {
+        setLoading(false);
+        return;
+      }
 
-    setLoading(false);
+      const userId = authData.user.id;
+
+      // 1. Fetch Profile
+      const { data: profile, error: profileError } = await supabase.from('profiles').select('*').eq('id', userId).single();
+      if (profileError) {
+        showAlert('Error', 'Gagal memuat profil: ' + profileError.message);
+        setLoading(false);
+        return;
+      }
+      if (profile) {
+        setUserName(profile.full_name);
+        if (profile.subscription_end_date) setSubscriptionEnd(new Date(profile.subscription_end_date));
+        if (profile.course_id) setCourseId(profile.course_id);
+      }
+
+      // 2. Fetch Course Name
+      if (profile?.course_id) {
+        const { data: course, error: courseError } = await supabase.from('courses').select('title').eq('id', profile.course_id).single();
+        if (courseError) {
+          showAlert('Error', 'Gagal memuat course: ' + courseError.message);
+        }
+        if (course) setCourseName(course.title);
+      }
+
+      // 3. Total Document Count (all uploaded)
+      const { count: docsCount, error: docsError } = await supabase.from('documents').select('*', { count: 'exact', head: true }).eq('user_id', userId);
+      if (docsError) {
+        showAlert('Error', 'Gagal memuat dokumen: ' + docsError.message);
+      }
+      setDocumentsCount(docsCount || 0);
+
+      // 4. Approved Document Count
+      const { count: approvedCount, error: approvedError } = await supabase
+        .from('documents')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', userId)
+        .eq('status', 'approved');
+      if (approvedError) {
+        showAlert('Error', 'Gagal memuat status dokumen: ' + approvedError.message);
+      }
+      const approved = approvedCount || 0;
+      setApprovedDocsCount(approved);
+
+      // Calculate document progress
+      const docProg = Math.round((approved / REQUIRED_DOCUMENTS) * 100);
+      setDocProgress(Math.min(docProg, 100));
+
+      // 5. Fetch Progress & Materials (NO status column on user_progress)
+      const { data: materials, error: matsError } = await supabase.from('materials').select('*').eq('course_id', profile?.course_id || 0).order('order_index');
+      if (matsError) {
+        showAlert('Error', 'Gagal memuat materi: ' + matsError.message);
+      }
+
+      const { data: userProgress, error: progError } = await supabase
+        .from('user_progress')
+        .select('material_id')
+        .eq('user_id', userId);
+      if (progError) {
+        showAlert('Error', 'Gagal memuat progress: ' + progError.message);
+      }
+
+      let matProg = 0;
+      if (materials && userProgress) {
+        const completedIds = userProgress.map(p => p.material_id);
+        const completed = materials.filter(m => completedIds.includes(m.id));
+        setCompletedMaterials(completed.slice(0, 3)); // show top 3
+
+        const next = materials.find(m => !completedIds.includes(m.id));
+        setNextMaterial(next);
+
+        if (materials.length > 0) {
+          matProg = Math.round((completed.length / materials.length) * 100);
+          setMateriProgress(matProg);
+        }
+      }
+
+      // Calculate overall progress (average of material progress and document progress)
+      const combinedDocProg = Math.min(Math.round((approved / REQUIRED_DOCUMENTS) * 100), 100);
+      const overall = Math.round((matProg + combinedDocProg) / 2);
+      setOverallProgress(overall);
+
+    } catch (err: any) {
+      showAlert('Error', 'Terjadi kesalahan: ' + (err?.message || 'Unknown error'));
+    } finally {
+      setLoading(false);
+    }
   };
 
   const getDaysRemaining = () => {
@@ -81,8 +151,16 @@ export default function DashboardIndex() {
           <Text style={styles.welcomeTitle}>Halo, {loading ? '...' : userName}! 👋</Text>
           <Text style={styles.welcomeSubtitle}>Selamat datang di kelas {courseName || 'persiapan karir'} Anda.</Text>
         </View>
-        <View style={styles.progressBadge}>
-          <Text style={styles.progressText}>Progres: {progress}%</Text>
+        <View style={styles.progressBadgeContainer}>
+          <View style={styles.progressBadge}>
+            <Text style={styles.progressText}>Materi: {materiProgress}%</Text>
+          </View>
+          <View style={styles.progressBadge}>
+            <Text style={styles.progressText}>Dokumen: {docProgress}%</Text>
+          </View>
+          <View style={[styles.progressBadge, { backgroundColor: 'rgba(255,255,255,0.35)' }]}>
+            <Text style={styles.progressText}>Total: {overallProgress}%</Text>
+          </View>
         </View>
       </View>
 
@@ -115,6 +193,17 @@ export default function DashboardIndex() {
                   </TouchableOpacity>
                 </View>
               )}
+
+              {/* Document Progress Section */}
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Progres Dokumen</Text>
+                <View style={styles.progressBarContainer}>
+                  <View style={[styles.progressBarFill, { width: `${docProgress}%` }]} />
+                </View>
+                <Text style={styles.progressBarLabel}>
+                  {approvedDocsCount} dari {REQUIRED_DOCUMENTS} dokumen disetujui ({docProgress}%)
+                </Text>
+              </View>
 
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>Materi Selanjutnya</Text>
@@ -217,6 +306,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#FCE8DB',
   },
+  progressBadgeContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
   progressBadge: {
     backgroundColor: 'rgba(255,255,255,0.2)',
     paddingVertical: 8,
@@ -308,6 +402,22 @@ const styles = StyleSheet.create({
     color: '#8B4513',
     fontSize: 14,
     fontWeight: '500',
+  },
+  progressBarContainer: {
+    height: 12,
+    backgroundColor: '#EFEFEF',
+    borderRadius: 6,
+    overflow: 'hidden',
+    marginBottom: 8,
+  },
+  progressBarFill: {
+    height: '100%',
+    backgroundColor: '#8B4513',
+    borderRadius: 6,
+  },
+  progressBarLabel: {
+    fontSize: 13,
+    color: '#666',
   },
   materialCard: {
     flexDirection: 'row',

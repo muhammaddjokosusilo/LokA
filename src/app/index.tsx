@@ -1,10 +1,24 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, useWindowDimensions, Platform } from 'react-native';
 import { router } from 'expo-router';
+import { supabase } from '../lib/supabase';
 
 export default function App() {
   const { width } = useWindowDimensions();
   const isLargeScreen = width >= 768;
+  const [session, setSession] = useState<any>(null);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
@@ -22,12 +36,20 @@ export default function App() {
         )}
 
         <View style={styles.authContainer}>
-          <TouchableOpacity style={styles.loginBtn} onPress={() => router.push('/login')}>
-            <Text style={styles.loginText}>Login</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.registerBtn} onPress={() => router.push('/register')}>
-            <Text style={styles.registerText}>Register</Text>
-          </TouchableOpacity>
+          {session ? (
+            <TouchableOpacity style={styles.registerBtn} onPress={() => router.push('/dashboard')}>
+              <Text style={styles.registerText}>Ke Dashboard</Text>
+            </TouchableOpacity>
+          ) : (
+            <>
+              <TouchableOpacity style={styles.loginBtn} onPress={() => router.push('/login')}>
+                <Text style={styles.loginText}>Login</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.registerBtn} onPress={() => router.push('/register')}>
+                <Text style={styles.registerText}>Register</Text>
+              </TouchableOpacity>
+            </>
+          )}
         </View>
       </View>
 
@@ -47,7 +69,7 @@ export default function App() {
             Program pelatihan profesional dan sertifikasi global untuk mempersiapkan Anda menghadapi dunia kerja internasional. Bergabunglah dengan ribuan alumni sukses kami.
           </Text>
           
-          <TouchableOpacity style={styles.ctaBtn}>
+          <TouchableOpacity style={styles.ctaBtn} onPress={() => session ? router.push('/dashboard') : router.push('/register')}>
             <Text style={styles.ctaText}>Mulai Sekarang</Text>
           </TouchableOpacity>
         </View>

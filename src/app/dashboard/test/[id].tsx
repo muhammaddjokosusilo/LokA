@@ -90,14 +90,14 @@ export default function TestOnline() {
           if (!existingProgress) {
             await supabase.from('user_progress').insert([{
               user_id: userId,
-              material_id: parseInt(id as string),
-              status: 'completed'
+              material_id: parseInt(id as string)
             }]);
           }
         }
       }
-    } catch (error) {
-      console.error(error);
+    } catch (error: any) {
+      if (Platform.OS === 'web') alert(`Terjadi kesalahan: ${error.message}`);
+      else Alert.alert('Error', error.message);
     }
   };
 

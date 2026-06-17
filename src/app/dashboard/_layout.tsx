@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions, Platform } from 'react-native';
 import { Slot, useRouter, usePathname } from 'expo-router';
+import { supabase } from '../../lib/supabase';
 
 export default function DashboardLayout() {
   const { width } = useWindowDimensions();
@@ -43,7 +44,10 @@ export default function DashboardLayout() {
       )}
       <TouchableOpacity 
         style={[isLargeScreen ? styles.navItemSidebar : styles.navItemBottom, isLargeScreen && { marginBottom: 20 }]}
-        onPress={() => router.replace('/')}
+        onPress={async () => {
+          await supabase.auth.signOut();
+          router.replace('/');
+        }}
       >
         <Text style={styles.navIcon}>🚪</Text>
         {isLargeScreen ? (

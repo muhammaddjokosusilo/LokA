@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform, Alert, Linking } from 'react-native';
 import { supabase } from '../../lib/supabase';
 
 type Payment = {
@@ -8,6 +8,7 @@ type Payment = {
   amount: number;
   payment_method: string;
   status: string;
+  proof_url: string;
   created_at: string;
   profiles: {
     full_name: string;
@@ -30,7 +31,10 @@ export default function AdminPayments() {
       .select('*, profiles(full_name, email)')
       .order('created_at', { ascending: false });
 
-    if (data) {
+    if (error) {
+      if (Platform.OS === 'web') alert(`Gagal memuat pembayaran: ${error.message}`);
+      else Alert.alert('Error', `Gagal memuat pembayaran: ${error.message}`);
+    } else if (data) {
       setPayments(data as any);
     }
     setLoading(false);
@@ -111,7 +115,7 @@ export default function AdminPayments() {
                   <Text style={styles.detailTag}>{new Date(payment.created_at).toLocaleDateString('id-ID')}</Text>
                 </View>
                 
-                <TouchableOpacity style={styles.viewProofBtn}>
+                <TouchableOpacity style={styles.viewProofBtn} onPress={() => payment.proof_url && Linking.openURL(payment.proof_url)}>
                   <Text style={styles.viewProofText}>📄 Lihat Bukti Transfer</Text>
                 </TouchableOpacity>
               </View>

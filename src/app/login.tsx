@@ -8,51 +8,97 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const showAlert = (title: string, msg: string) => {
+    if (Platform.OS === 'web') alert(msg);
+    else Alert.alert(title, msg);
+  };
+
+  const handleForgotPassword = async () => {
+    let resetEmail = email.trim();
+
+    if (Platform.OS === 'web') {
+      const prompted = window.prompt('Masukkan email Anda untuk reset kata sandi:', resetEmail);
+      if (prompted === null) return; // user cancelled
+      resetEmail = prompted.trim();
+    }
+
+    if (!resetEmail) {
+      showAlert('Error', 'Harap masukkan email terlebih dahulu.');
+      return;
+    }
+
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail);
+      if (error) {
+        showAlert('Gagal', `Gagal mengirim email reset: ${error.message}`);
+      } else {
+        showAlert('Berhasil', `Link reset kata sandi telah dikirim ke ${resetEmail}. Silakan cek inbox Anda.`);
+      }
+    } catch (err: any) {
+      showAlert('Error', err.message ?? 'Terjadi kesalahan.');
+    }
+  };
+
   const handleLogin = async () => {
     if (!email || !password) {
-      const msg = 'Harap masukkan email dan password.';
-      if (Platform.OS === 'web') alert(msg); else Alert.alert('Error', msg);
+      showAlert('Error', 'Harap masukkan email dan password.');
       return;
     }
 
     setLoading(true);
-    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
 
-    if (authError) {
-      if (Platform.OS === 'web') alert(`Login gagal: ${authError.message}`);
-      else Alert.alert('Gagal', authError.message);
-      setLoading(false);
-      return;
-    }
+    try {
+      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
-    if (authData.user) {
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('is_active, role')
-        .eq('id', authData.user.id)
-        .single();
+      if (authError) {
+        showAlert('Gagal', authError.message);
+        setLoading(false);
+        return;
+      }
 
-      if (profile) {
+      if (authData.user) {
+        const { data: profile, error: profileError } = await supabase
+          .from('profiles')
+          .select('is_active, role')
+          .eq('id', authData.user.id)
+          .single();
+
+        if (profileError) {
+          showAlert('Error', `Gagal memuat profil: ${profileError.message}`);
+          await supabase.auth.signOut();
+          setLoading(false);
+          return;
+        }
+
+        if (!profile) {
+          showAlert('Error', 'Data profil tidak ditemukan. Silakan hubungi admin.');
+          await supabase.auth.signOut();
+          setLoading(false);
+          return;
+        }
+
         if (profile.role === 'admin') {
           router.replace('/admin');
         } else if (profile.is_active) {
           router.replace('/dashboard');
         } else {
           const msg = 'Akun Anda belum aktif karena pembayaran belum diverifikasi. Silakan selesaikan pembayaran.';
-          if (Platform.OS === 'web') alert(msg); else Alert.alert('Perhatian', msg);
+          showAlert('Perhatian', msg);
           router.replace('/checkout');
         }
       }
+    } catch (err: any) {
+      showAlert('Error', err.message ?? 'Terjadi kesalahan saat login.');
+    } finally {
+      setLoading(false);
     }
-    
-    setLoading(false);
   };
 
   return (
-    <KeyboardAvoidingView 
+    <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
@@ -63,9 +109,9 @@ export default function LoginScreen() {
 
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Email</Text>
-            <TextInput 
-              style={styles.input} 
-              placeholder="Masukkan email" 
+            <TextInput
+              style={styles.input}
+              placeholder="Masukkan email"
               value={email}
               onChangeText={setEmail}
               keyboardType="email-address"
@@ -75,16 +121,16 @@ export default function LoginScreen() {
 
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Password</Text>
-            <TextInput 
-              style={styles.input} 
-              placeholder="Masukkan password" 
+            <TextInput
+              style={styles.input}
+              placeholder="Masukkan password"
               value={password}
               onChangeText={setPassword}
               secureTextEntry
             />
           </View>
 
-          <TouchableOpacity style={styles.forgotPassword}>
+          <TouchableOpacity style={styles.forgotPassword} onPress={handleForgotPassword}>
             <Text style={styles.forgotPasswordText}>Lupa Kata Sandi?</Text>
           </TouchableOpacity>
 
