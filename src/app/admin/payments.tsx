@@ -84,6 +84,24 @@ export default function AdminPayments() {
     }
   };
 
+<<<<<<< HEAD
+=======
+  const openDocument = (url: string) => {
+    if (!url) return;
+    
+    let targetUrl = url;
+    // Jika file berupa PDF, lapisi dengan Google Docs Viewer untuk kompabilitas Android/iOS
+    if (url.toLowerCase().endsWith('.pdf') || url.toLowerCase().includes('.pdf?') || url.toLowerCase().includes('/pdf')) {
+      targetUrl = `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(url)}`;
+    }
+    
+    Linking.openURL(targetUrl).catch(e => {
+       if (Platform.OS === 'web') alert('Tidak dapat membuka bukti transfer');
+       else Alert.alert('Error', 'Tidak dapat membuka bukti transfer');
+    });
+  };
+
+>>>>>>> ef5f88b (first commit)
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
       <Text style={styles.pageTitle}>Verifikasi Pembayaran</Text>
@@ -115,7 +133,11 @@ export default function AdminPayments() {
                   <Text style={styles.detailTag}>{new Date(payment.created_at).toLocaleDateString('id-ID')}</Text>
                 </View>
                 
+<<<<<<< HEAD
                 <TouchableOpacity style={styles.viewProofBtn} onPress={() => payment.proof_url && Linking.openURL(payment.proof_url)}>
+=======
+                <TouchableOpacity style={styles.viewProofBtn} onPress={() => payment.proof_url && openDocument(payment.proof_url)}>
+>>>>>>> ef5f88b (first commit)
                   <Text style={styles.viewProofText}>📄 Lihat Bukti Transfer</Text>
                 </TouchableOpacity>
               </View>

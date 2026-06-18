@@ -20,6 +20,37 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
+<<<<<<< HEAD
+=======
+  if (Platform.OS !== 'web') {
+    return (
+      <View style={styles.mobileContainer}>
+        <View style={styles.mobileCard}>
+          <Text style={styles.mobileLogo}>LokA</Text>
+          <Text style={styles.mobileSubtitle}>Platform Pelatihan Profesional & Sertifikasi Global</Text>
+          
+          <View style={styles.mobileBtnContainer}>
+            {session ? (
+              <TouchableOpacity style={styles.mobilePrimaryBtn} onPress={() => router.push('/dashboard')}>
+                <Text style={styles.mobilePrimaryBtnText}>Ke Dashboard</Text>
+              </TouchableOpacity>
+            ) : (
+              <>
+                <TouchableOpacity style={styles.mobilePrimaryBtn} onPress={() => router.push('/login')}>
+                  <Text style={styles.mobilePrimaryBtnText}>Masuk ke Akun</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.mobileSecondaryBtn} onPress={() => router.push('/register')}>
+                  <Text style={styles.mobileSecondaryBtnText}>Daftar / Buat Akun</Text>
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+>>>>>>> ef5f88b (first commit)
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
       {/* Header */}
@@ -296,5 +327,70 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#555',
     marginBottom: 10,
+<<<<<<< HEAD
+=======
+  },
+  mobileContainer: {
+    flex: 1,
+    backgroundColor: '#FFF8F0',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  mobileCard: {
+    width: '100%',
+    maxWidth: 360,
+    backgroundColor: '#FFF',
+    borderRadius: 16,
+    padding: 32,
+    alignItems: 'center',
+    shadowColor: '#8B4513',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  mobileLogo: {
+    fontSize: 42,
+    fontWeight: 'bold',
+    color: '#8B4513',
+    marginBottom: 12,
+  },
+  mobileSubtitle: {
+    fontSize: 15,
+    color: '#555',
+    textAlign: 'center',
+    lineHeight: 22,
+    marginBottom: 36,
+  },
+  mobileBtnContainer: {
+    width: '100%',
+    gap: 16,
+  },
+  mobilePrimaryBtn: {
+    backgroundColor: '#8B4513',
+    paddingVertical: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    width: '100%',
+  },
+  mobilePrimaryBtnText: {
+    color: '#FFF',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  mobileSecondaryBtn: {
+    borderWidth: 2,
+    borderColor: '#8B4513',
+    paddingVertical: 14,
+    borderRadius: 8,
+    alignItems: 'center',
+    width: '100%',
+  },
+  mobileSecondaryBtnText: {
+    color: '#8B4513',
+    fontSize: 16,
+    fontWeight: 'bold',
+>>>>>>> ef5f88b (first commit)
   }
 });

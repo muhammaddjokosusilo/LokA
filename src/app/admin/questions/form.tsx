@@ -113,12 +113,32 @@ export default function QuestionForm() {
   };
 
   return (
+<<<<<<< HEAD
     <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
       <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
         <Text style={styles.backText}>← Kembali</Text>
       </TouchableOpacity>
 
       <Text style={styles.pageTitle}>{isEditing ? 'Edit Soal' : 'Tambah Soal Baru'}</Text>
+=======
+    <View style={{ flex: 1, backgroundColor: '#F0F2F5' }}>
+      {Platform.OS !== 'web' && (
+        <View style={styles.mobileHeader}>
+          <TouchableOpacity style={styles.mobileBackBtn} onPress={() => router.push('/admin/questions')}>
+            <Text style={styles.mobileBackIcon}>←</Text>
+          </TouchableOpacity>
+          <Text style={styles.mobileHeaderTitle} numberOfLines={1}>{isEditing ? 'Edit Soal' : 'Tambah Soal'}</Text>
+          <View style={{ width: 40 }} />
+        </View>
+      )}
+
+      <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => router.push('/admin/questions')}>
+          <Text style={styles.backText}>← Kembali</Text>
+        </TouchableOpacity>
+
+        <Text style={styles.pageTitle}>{isEditing ? 'Edit Soal' : 'Tambah Soal Baru'}</Text>
+>>>>>>> ef5f88b (first commit)
 
       <View style={styles.card}>
         <View style={styles.inputGroup}>
@@ -204,6 +224,10 @@ export default function QuestionForm() {
         </TouchableOpacity>
       </View>
     </ScrollView>
+<<<<<<< HEAD
+=======
+  </View>
+>>>>>>> ef5f88b (first commit)
   );
 }
 
@@ -228,5 +252,42 @@ const styles = StyleSheet.create({
   radioBtnActive: { borderColor: '#22C55E' },
   radioInner: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#22C55E' },
   saveBtn: { backgroundColor: '#8B4513', padding: 16, borderRadius: 8, alignItems: 'center' },
+<<<<<<< HEAD
   saveBtnText: { color: '#FFF', fontWeight: 'bold', fontSize: 16 }
+=======
+  saveBtnText: { color: '#FFF', fontWeight: 'bold', fontSize: 16 },
+  mobileHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFF',
+    paddingTop: Platform.OS === 'ios' ? 44 : 12,
+    paddingBottom: 12,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+  },
+  mobileBackBtn: {
+    padding: 8,
+    marginLeft: -8,
+  },
+  mobileBackIcon: {
+    fontSize: 24,
+    color: '#8B4513',
+    fontWeight: 'bold',
+  },
+  mobileHeaderTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#2A1711',
+    flex: 1,
+    textAlign: 'center',
+    marginHorizontal: 16,
+  },
+>>>>>>> ef5f88b (first commit)
 });

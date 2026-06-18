@@ -49,12 +49,31 @@ export default function LoginScreen() {
 
     try {
       const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+<<<<<<< HEAD
         email,
+=======
+        email: email.trim(),
+>>>>>>> ef5f88b (first commit)
         password,
       });
 
       if (authError) {
+<<<<<<< HEAD
         showAlert('Gagal', authError.message);
+=======
+        // Cek apakah email terdaftar di tabel profiles
+        const { data: profileCheck, error: checkError } = await supabase
+          .from('profiles')
+          .select('id')
+          .ilike('email', email.trim())
+          .maybeSingle();
+
+        if (checkError || !profileCheck) {
+          showAlert('Gagal Masuk', 'Email belum terdaftar. Silakan buat akun terlebih dahulu.');
+        } else {
+          showAlert('Gagal Masuk', 'Password salah. Silakan coba lagi.');
+        }
+>>>>>>> ef5f88b (first commit)
         setLoading(false);
         return;
       }
@@ -85,8 +104,24 @@ export default function LoginScreen() {
         } else if (profile.is_active) {
           router.replace('/dashboard');
         } else {
+<<<<<<< HEAD
           const msg = 'Akun Anda belum aktif karena pembayaran belum diverifikasi. Silakan selesaikan pembayaran.';
           showAlert('Perhatian', msg);
+=======
+          // Jika akun tidak aktif, periksa apakah ada pembayaran dengan status pending
+          const { data: pendingPayment } = await supabase
+            .from('payments')
+            .select('id')
+            .eq('user_id', authData.user.id)
+            .eq('status', 'pending')
+            .maybeSingle();
+
+          if (pendingPayment) {
+            showAlert('Perhatian', 'Akun Anda sedang menunggu persetujuan / verifikasi dokumen oleh admin.');
+          } else {
+            showAlert('Perhatian', 'Akun Anda belum aktif karena pembayaran belum diselesaikan.');
+          }
+>>>>>>> ef5f88b (first commit)
           router.replace('/checkout');
         }
       }

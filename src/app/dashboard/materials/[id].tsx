@@ -78,6 +78,7 @@ export default function MaterialDetail() {
 
   const getEmbedUrl = (url: string) => {
     if (!url) return '';
+<<<<<<< HEAD
     if (url.includes('youtube.com/watch?v=')) {
       return url.replace('youtube.com/watch?v=', 'youtube.com/embed/');
     }
@@ -85,6 +86,15 @@ export default function MaterialDetail() {
       return url.replace('youtu.be/', 'youtube.com/embed/');
     }
     return url; // fallback
+=======
+    let videoId = '';
+    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+    const match = url.match(regExp);
+    if (match && match[2].length === 11) {
+      videoId = match[2];
+    }
+    return videoId ? `https://www.youtube.com/embed/${videoId}` : url;
+>>>>>>> ef5f88b (first commit)
   };
 
   if (loading) {
@@ -122,6 +132,7 @@ export default function MaterialDetail() {
   const embedUrl = getEmbedUrl(material.video_url);
 
   return (
+<<<<<<< HEAD
     <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
       <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
         <Text style={styles.backText}>← Kembali ke Daftar Materi</Text>
@@ -152,6 +163,52 @@ export default function MaterialDetail() {
                 />
               )
             ) : (
+=======
+    <View style={{ flex: 1, backgroundColor: '#F5F7FA' }}>
+      {Platform.OS !== 'web' && (
+        <View style={styles.mobileHeader}>
+          <TouchableOpacity style={styles.mobileBackBtn} onPress={() => router.push('/dashboard/materials')}>
+            <Text style={styles.mobileBackIcon}>←</Text>
+          </TouchableOpacity>
+          <Text style={styles.mobileHeaderTitle} numberOfLines={1}>Detail Materi</Text>
+          <View style={{ width: 40 }} />
+        </View>
+      )}
+
+      <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => router.push('/dashboard/materials')}>
+          <Text style={styles.backText}>← Kembali ke Daftar Materi</Text>
+        </TouchableOpacity>
+
+        <View style={[styles.mainLayout, isLargeScreen && styles.mainLayoutLarge]}>
+          <View style={styles.videoSection}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+              <Text style={styles.moduleBadge}>Modul {material.order_index}</Text>
+              {isCompleted && <Text style={styles.completedBadge}>✅ Selesai</Text>}
+            </View>
+            <Text style={styles.title}>{material.title}</Text>
+            
+            <View style={styles.videoContainer}>
+              {embedUrl ? (
+                Platform.OS === 'web' ? (
+                  <iframe 
+                    src={embedUrl} 
+                    style={{ width: '100%', height: '100%', border: 'none', borderRadius: 12 }}
+                    allowFullScreen
+                  />
+                ) : (
+                  <WebView 
+                    source={{ uri: embedUrl }} 
+                    style={{ flex: 1, borderRadius: 12 }} 
+                    allowsFullscreenVideo
+                    javaScriptEnabled
+                    domStorageEnabled
+                    startInLoadingState
+                    originWhitelist={['*']}
+                  />
+                )
+              ) : (
+>>>>>>> ef5f88b (first commit)
               <View style={styles.videoPlaceholder}>
                 <Text style={styles.playIcon}>▶️</Text>
                 <Text style={styles.videoText}>Video Tidak Tersedia</Text>
@@ -191,7 +248,12 @@ export default function MaterialDetail() {
           )}
         </View>
       </View>
+<<<<<<< HEAD
     </ScrollView>
+=======
+      </ScrollView>
+    </View>
+>>>>>>> ef5f88b (first commit)
   );
 }
 
@@ -220,5 +282,42 @@ const styles = StyleSheet.create({
   testBtn: { backgroundColor: '#8B4513', paddingVertical: 12, alignItems: 'center', borderRadius: 8 },
   testBtnText: { color: '#FFF', fontWeight: 'bold', fontSize: 14 },
   nextBtn: { borderWidth: 1, borderColor: '#8B4513', paddingVertical: 12, alignItems: 'center', borderRadius: 8 },
+<<<<<<< HEAD
   nextBtnText: { color: '#8B4513', fontWeight: 'bold', fontSize: 14 }
+=======
+  nextBtnText: { color: '#8B4513', fontWeight: 'bold', fontSize: 14 },
+  mobileHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFF',
+    paddingTop: Platform.OS === 'ios' ? 44 : 12,
+    paddingBottom: 12,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+  },
+  mobileBackBtn: {
+    padding: 8,
+    marginLeft: -8,
+  },
+  mobileBackIcon: {
+    fontSize: 24,
+    color: '#8B4513',
+    fontWeight: 'bold',
+  },
+  mobileHeaderTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#2A1711',
+    flex: 1,
+    textAlign: 'center',
+    marginHorizontal: 16,
+  },
+>>>>>>> ef5f88b (first commit)
 });

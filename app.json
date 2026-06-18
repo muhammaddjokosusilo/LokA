@@ -38,7 +38,11 @@
     ],
     "experiments": {
       "typedRoutes": true,
+<<<<<<< HEAD
       "reactCompiler": true
+=======
+      "reactCompiler": false
+>>>>>>> ef5f88b (first commit)
     }
   }
 }

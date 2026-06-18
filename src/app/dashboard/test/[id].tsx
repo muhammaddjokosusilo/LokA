@@ -144,6 +144,7 @@ export default function TestOnline() {
   }
 
   return (
+<<<<<<< HEAD
     <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
       <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
         <Text style={styles.backText}>← Kembali ke Materi</Text>
@@ -190,6 +191,66 @@ export default function TestOnline() {
         </TouchableOpacity>
       </View>
     </ScrollView>
+=======
+    <View style={{ flex: 1, backgroundColor: '#F5F7FA' }}>
+      {Platform.OS !== 'web' && (
+        <View style={styles.mobileHeader}>
+          <TouchableOpacity style={styles.mobileBackBtn} onPress={() => router.push(`/dashboard/materials/${id}`)}>
+            <Text style={styles.mobileBackIcon}>←</Text>
+          </TouchableOpacity>
+          <Text style={styles.mobileHeaderTitle} numberOfLines={1}>Test Online</Text>
+          <View style={{ width: 40 }} />
+        </View>
+      )}
+
+      <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => router.push(`/dashboard/materials/${id}`)}>
+          <Text style={styles.backText}>← Kembali ke Materi</Text>
+        </TouchableOpacity>
+
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.badge}>Modul {id}</Text>
+            <Text style={styles.title}>Test Online</Text>
+          </View>
+        </View>
+
+        <View style={[styles.mainLayout, isLargeScreen && styles.mainLayoutLarge]}>
+          {questions.map((q, index) => (
+            <View key={q.id} style={styles.questionCard}>
+              <Text style={styles.questionNum}>Pertanyaan {index + 1} dari {questions.length}</Text>
+              <Text style={styles.questionText}>{q.text}</Text>
+              
+              <View style={styles.optionsList}>
+                {q.options.map(opt => (
+                  <TouchableOpacity 
+                    key={opt.id} 
+                    style={[styles.optionItem, answers[q.id] === opt.id && styles.optionItemActive]}
+                    onPress={() => handleSelect(q.id, opt.id)}
+                  >
+                    <View style={[styles.radioOuter, answers[q.id] === opt.id && styles.radioOuterActive]}>
+                      {answers[q.id] === opt.id && <View style={styles.radioInner} />}
+                    </View>
+                    <Text style={[styles.optionText, answers[q.id] === opt.id && styles.optionTextActive]}>
+                      {opt.text}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          ))}
+
+          <TouchableOpacity 
+            style={[styles.submitBtn, Object.keys(answers).length !== questions.length && styles.submitBtnDisabled]}
+            disabled={Object.keys(answers).length !== questions.length}
+            onPress={handleSubmit}
+          >
+            <Text style={styles.submitBtnText}>Kirim Jawaban</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </View>
+>>>>>>> ef5f88b (first commit)
   );
 }
 
@@ -222,5 +283,42 @@ const styles = StyleSheet.create({
   resultTitle: { fontSize: 24, fontWeight: 'bold', color: '#2A1711', marginBottom: 12 },
   resultDesc: { fontSize: 16, color: '#555', textAlign: 'center', marginBottom: 10 },
   primaryBtn: { backgroundColor: '#8B4513', paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8 },
+<<<<<<< HEAD
   primaryBtnText: { color: '#FFF', fontWeight: 'bold', fontSize: 15 }
+=======
+  primaryBtnText: { color: '#FFF', fontWeight: 'bold', fontSize: 15 },
+  mobileHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFF',
+    paddingTop: Platform.OS === 'ios' ? 44 : 12,
+    paddingBottom: 12,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+  },
+  mobileBackBtn: {
+    padding: 8,
+    marginLeft: -8,
+  },
+  mobileBackIcon: {
+    fontSize: 24,
+    color: '#8B4513',
+    fontWeight: 'bold',
+  },
+  mobileHeaderTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#2A1711',
+    flex: 1,
+    textAlign: 'center',
+    marginHorizontal: 16,
+  },
+>>>>>>> ef5f88b (first commit)
 });

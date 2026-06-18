@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 import { Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
@@ -122,10 +123,21 @@ export default function TabTwoScreen() {
         {Platform.OS === 'web' && <WebBadge />}
       </ThemedView>
     </ScrollView>
+=======
+import React from 'react';
+import { View, Text, StyleSheet } from 'react-native';
+
+export default function ExploreScreen() {
+  return (
+    <View style={styles.container}>
+      <Text style={styles.text}>Explore</Text>
+    </View>
+>>>>>>> ef5f88b (first commit)
   );
 }
 
 const styles = StyleSheet.create({
+<<<<<<< HEAD
   scrollView: {
     flex: 1,
   },
@@ -176,5 +188,16 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     alignSelf: 'center',
+=======
+  container: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#FFF8F0',
+  },
+  text: {
+    fontSize: 18,
+    color: '#555',
+>>>>>>> ef5f88b (first commit)
   },
 });

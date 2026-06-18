@@ -11,7 +11,11 @@ type Material = {
 };
 
 export default function MaterialsList() {
+<<<<<<< HEAD
   const [materials, setMaterials] = useState<(Material & { status: string })[]>([]);
+=======
+  const [materials, setMaterials] = useState<(Material & { status: string; duration: string })[]>([]);
+>>>>>>> ef5f88b (first commit)
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

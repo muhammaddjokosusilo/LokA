@@ -1,7 +1,14 @@
 import React, { useState, useEffect } from 'react';
+<<<<<<< HEAD
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Platform, Alert, ActivityIndicator } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
+=======
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Platform, Alert, ActivityIndicator, Image } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import * as DocumentPicker from 'expo-document-picker';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+>>>>>>> ef5f88b (first commit)
 import { supabase } from '../lib/supabase';
 
 type Course = {
@@ -39,6 +46,38 @@ export default function CheckoutScreen() {
       }
       setUserId(authData.user.id);
 
+<<<<<<< HEAD
+=======
+      // Check for pending payment
+      const { data: pendingPayment } = await supabase
+        .from('payments')
+        .select('*')
+        .eq('user_id', authData.user.id)
+        .eq('status', 'pending')
+        .maybeSingle();
+
+      if (pendingPayment) {
+        setIsSubmitted(true);
+        // Clear stored input states since payment is submitted
+        await AsyncStorage.multiRemove(['selectedMethod', 'proofUrl', 'proofFileName', 'proofUploaded']);
+      } else {
+        // Load input states from AsyncStorage
+        try {
+          const storedMethod = await AsyncStorage.getItem('selectedMethod');
+          const storedProofUrl = await AsyncStorage.getItem('proofUrl');
+          const storedFileName = await AsyncStorage.getItem('proofFileName');
+          const storedUploaded = await AsyncStorage.getItem('proofUploaded');
+
+          if (storedMethod) setSelectedMethod(storedMethod);
+          if (storedProofUrl) setProofUrl(storedProofUrl);
+          if (storedFileName) setProofFileName(storedFileName);
+          if (storedUploaded === 'true') setProofUploaded(true);
+        } catch (e) {
+          console.warn('Gagal memuat state dari AsyncStorage:', e);
+        }
+      }
+
+>>>>>>> ef5f88b (first commit)
       if (!isNaN(parsedCourseId)) {
         fetchCourse(parsedCourseId);
       } else {
@@ -63,6 +102,24 @@ export default function CheckoutScreen() {
     init();
   }, [parsedCourseId]);
 
+<<<<<<< HEAD
+=======
+  // Auto-save checkout input states to AsyncStorage
+  useEffect(() => {
+    if (userId) {
+      AsyncStorage.setItem('selectedMethod', selectedMethod || '');
+    }
+  }, [selectedMethod, userId]);
+
+  useEffect(() => {
+    if (userId) {
+      AsyncStorage.setItem('proofUrl', proofUrl || '');
+      AsyncStorage.setItem('proofFileName', proofFileName || '');
+      AsyncStorage.setItem('proofUploaded', proofUploaded ? 'true' : 'false');
+    }
+  }, [proofUrl, proofFileName, proofUploaded, userId]);
+
+>>>>>>> ef5f88b (first commit)
   const fetchCourse = async (id: number) => {
     const { data, error } = await supabase.from('courses').select('*').eq('id', id).single();
     if (error) {
@@ -73,6 +130,110 @@ export default function CheckoutScreen() {
     if (data) setCourse(data);
   };
 
+<<<<<<< HEAD
+=======
+  const handleSignOut = () => {
+    const processSignOut = async () => {
+      await AsyncStorage.multiRemove(['selectedMethod', 'proofUrl', 'proofFileName', 'proofUploaded']);
+      await supabase.auth.signOut();
+      router.replace('/login');
+    };
+
+    if (Platform.OS === 'web') {
+      if (confirm('Apakah Anda yakin ingin keluar?')) {
+        processSignOut();
+      }
+    } else {
+      Alert.alert(
+        'Konfirmasi Keluar',
+        'Apakah Anda yakin ingin keluar dari akun?',
+        [
+          { text: 'Batal', style: 'cancel' },
+          { text: 'Keluar', onPress: processSignOut, style: 'destructive' }
+        ]
+      );
+    }
+  };
+
+  const handleCancel = () => {
+    const processCancel = async () => {
+      await AsyncStorage.multiRemove(['selectedMethod', 'proofUrl', 'proofFileName', 'proofUploaded']);
+      await supabase.auth.signOut();
+      router.replace('/');
+    };
+
+    if (Platform.OS === 'web') {
+      if (confirm('Apakah Anda yakin ingin membatalkan transaksi?')) {
+        processCancel();
+      }
+    } else {
+      Alert.alert(
+        'Konfirmasi Batal',
+        'Apakah Anda yakin ingin membatalkan pendaftaran dan pembayaran?',
+        [
+          { text: 'Tidak', style: 'cancel' },
+          { text: 'Ya, Batal', onPress: processCancel, style: 'destructive' }
+        ]
+      );
+    }
+  };
+
+  const handleDownloadQRIS = () => {
+    const msg = 'QRIS telah berhasil disimpan ke galeri Anda. Silakan selesaikan pembayaran di aplikasi perbankan/e-wallet Anda. Form input ini akan otomatis tersimpan saat Anda kembali.';
+    if (Platform.OS === 'web') alert(msg);
+    else Alert.alert('Unduh Berhasil', msg);
+  };
+
+  const renderPaymentDetails = () => {
+    if (selectedMethod === 'Bank Transfer') {
+      return (
+        <View style={styles.detailBox}>
+          <Text style={styles.detailText}>Silakan transfer ke salah satu rekening berikut:</Text>
+          <View style={styles.bankInfoRow}>
+            <Text style={styles.bankLabel}>Bank BNI</Text>
+            <Text style={styles.bankValue}>0000023</Text>
+          </View>
+          <View style={styles.bankInfoRow}>
+            <Text style={styles.bankLabel}>Bank BRI</Text>
+            <Text style={styles.bankValue}>3842342</Text>
+          </View>
+          <Text style={styles.detailHolderName}>a.n. LPK LokA Indonesia</Text>
+        </View>
+      );
+    }
+    if (selectedMethod === 'DANA') {
+      return (
+        <View style={styles.detailBox}>
+          <Text style={styles.detailText}>Silakan transfer ke nomor e-wallet DANA berikut:</Text>
+          <View style={styles.bankInfoRow}>
+            <Text style={styles.bankLabel}>Nomor DANA</Text>
+            <Text style={styles.bankValue}>08987654</Text>
+          </View>
+          <Text style={styles.detailHolderName}>a.n. LPK LokA Indonesia</Text>
+        </View>
+      );
+    }
+    if (selectedMethod === 'QRIS') {
+      return (
+        <View style={styles.detailBox}>
+          <Text style={styles.detailText}>Silakan scan kode QRIS berikut menggunakan aplikasi e-wallet atau e-banking Anda:</Text>
+          <View style={styles.qrisImageContainer}>
+            <Image 
+              source={require('@/assets/images/qris.png')} 
+              style={styles.qrisImage} 
+              resizeMode="contain" 
+            />
+          </View>
+          <TouchableOpacity style={styles.downloadQrisBtn} onPress={handleDownloadQRIS}>
+            <Text style={styles.downloadQrisText}>💾 Simpan QRIS ke Galeri</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+    return null;
+  };
+
+>>>>>>> ef5f88b (first commit)
   const paymentMethods = [
     { id: 'Bank Transfer', name: 'Transfer Bank (BCA, Mandiri, BNI)', icon: '🏦' },
     { id: 'DANA', name: 'DANA', icon: '📱' },
@@ -171,6 +332,10 @@ export default function CheckoutScreen() {
       if (Platform.OS === 'web') alert(`Gagal: ${error.message}`);
       else Alert.alert('Error', error.message);
     } else {
+<<<<<<< HEAD
+=======
+      await AsyncStorage.multiRemove(['selectedMethod', 'proofUrl', 'proofFileName', 'proofUploaded']);
+>>>>>>> ef5f88b (first commit)
       setIsSubmitted(true);
     }
     setLoading(false);
@@ -183,10 +348,17 @@ export default function CheckoutScreen() {
           <Text style={styles.successIcon}>✅</Text>
           <Text style={styles.title}>Pembayaran Berhasil Dikirim!</Text>
           <Text style={styles.subtitle}>
+<<<<<<< HEAD
             Bukti pembayaran Anda sedang diproses oleh admin. Kredensial akun (password) akan dikirimkan ke email Anda setelah pembayaran dikonfirmasi. Anda dapat mengubah password sewaktu-waktu di pengaturan profil.
           </Text>
           <TouchableOpacity style={styles.primaryBtn} onPress={() => router.push('/')}>
             <Text style={styles.primaryBtnText}>Kembali ke Beranda</Text>
+=======
+            Bukti pembayaran Anda sedang diproses oleh admin. Akun Anda akan diaktifkan segera setelah pembayaran dikonfirmasi. Anda dapat keluar dari aplikasi sementara waktu.
+          </Text>
+          <TouchableOpacity style={styles.primaryBtn} onPress={handleSignOut}>
+            <Text style={styles.primaryBtnText}>Keluar / Log Out</Text>
+>>>>>>> ef5f88b (first commit)
           </TouchableOpacity>
         </View>
       </View>
@@ -227,6 +399,7 @@ export default function CheckoutScreen() {
         ))}
 
         {selectedMethod ? (
+<<<<<<< HEAD
           <View style={styles.uploadSection}>
             <Text style={styles.sectionTitle}>Upload Bukti Pembayaran</Text>
             <Text style={styles.uploadDesc}>Silakan transfer ke rekening/nomor sesuai metode yang dipilih, lalu unggah bukti transfer di bawah ini.</Text>
@@ -247,6 +420,33 @@ export default function CheckoutScreen() {
                 </Text>
               )}
             </TouchableOpacity>
+=======
+          <View style={styles.paymentDetailSection}>
+            <Text style={styles.sectionTitle}>Informasi Rekening Tujuan</Text>
+            {renderPaymentDetails()}
+
+            <View style={styles.uploadSection}>
+              <Text style={styles.sectionTitle}>Upload Bukti Pembayaran</Text>
+              <Text style={styles.uploadDesc}>Silakan transfer ke rekening/nomor di atas, lalu unggah bukti transfer di bawah ini.</Text>
+              
+              <TouchableOpacity 
+                style={[styles.uploadBtn, proofUploaded && styles.uploadBtnSuccess]} 
+                onPress={handlePickProof}
+                disabled={uploading}
+              >
+                {uploading ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <ActivityIndicator color="#8B4513" size="small" />
+                    <Text style={styles.uploadBtnText}>Mengunggah...</Text>
+                  </View>
+                ) : (
+                  <Text style={[styles.uploadBtnText, proofUploaded && styles.uploadBtnTextSuccess]}>
+                    {proofUploaded ? `✅ ${proofFileName || 'Bukti Berhasil Diunggah'}` : 'Pilih File Bukti Pembayaran'}
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </View>
+>>>>>>> ef5f88b (first commit)
           </View>
         ) : null}
 
@@ -258,7 +458,11 @@ export default function CheckoutScreen() {
           <Text style={styles.primaryBtnText}>{loading ? 'Memproses...' : 'Konfirmasi Pembayaran'}</Text>
         </TouchableOpacity>
         
+<<<<<<< HEAD
         <TouchableOpacity style={styles.cancelBtn} onPress={() => router.back()}>
+=======
+        <TouchableOpacity style={styles.cancelBtn} onPress={handleCancel}>
+>>>>>>> ef5f88b (first commit)
           <Text style={styles.cancelBtnText}>Batal</Text>
         </TouchableOpacity>
       </View>
@@ -345,6 +549,11 @@ const styles = StyleSheet.create({
   summaryItem: {
     fontSize: 15,
     color: '#555',
+<<<<<<< HEAD
+=======
+    flex: 1,
+    marginRight: 12,
+>>>>>>> ef5f88b (first commit)
   },
   summaryPrice: {
     fontSize: 15,
@@ -360,6 +569,11 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
     color: '#2A1711',
+<<<<<<< HEAD
+=======
+    flex: 1,
+    marginRight: 12,
+>>>>>>> ef5f88b (first commit)
   },
   summaryTotalAmount: {
     fontSize: 18,
@@ -376,9 +590,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,
+<<<<<<< HEAD
     borderWidth: 1,
     borderColor: '#DDD',
     borderRadius: 8,
+=======
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+>>>>>>> ef5f88b (first commit)
     marginBottom: 12,
     backgroundColor: '#FFF',
   },
@@ -391,16 +611,96 @@ const styles = StyleSheet.create({
     marginRight: 16,
   },
   methodName: {
+<<<<<<< HEAD
     fontSize: 16,
     color: '#555',
     fontWeight: '500',
+=======
+    fontSize: 15,
+    color: '#475569',
+    fontWeight: '500',
+    flex: 1,
+>>>>>>> ef5f88b (first commit)
   },
   methodNameActive: {
     color: '#8B4513',
     fontWeight: 'bold',
   },
+<<<<<<< HEAD
   uploadSection: {
     marginTop: 20,
+=======
+  paymentDetailSection: {
+    marginTop: 20,
+    marginBottom: 20,
+  },
+  detailBox: {
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    padding: 20,
+    marginBottom: 16,
+  },
+  detailText: {
+    fontSize: 14,
+    color: '#475569',
+    lineHeight: 20,
+    marginBottom: 16,
+  },
+  bankInfoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+  },
+  bankLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#475569',
+  },
+  bankValue: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#0F172A',
+  },
+  detailHolderName: {
+    fontSize: 13,
+    color: '#64748B',
+    marginTop: 12,
+    textAlign: 'center',
+    fontWeight: '500',
+  },
+  qrisImageContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 16,
+  },
+  qrisImage: {
+    width: 200,
+    height: 200,
+  },
+  downloadQrisBtn: {
+    backgroundColor: '#E2E8F0',
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  downloadQrisText: {
+    color: '#475569',
+    fontWeight: 'bold',
+    fontSize: 14,
+  },
+  uploadSection: {
+    marginTop: 8,
+>>>>>>> ef5f88b (first commit)
     marginBottom: 30,
     padding: 20,
     backgroundColor: '#FAFAFA',
