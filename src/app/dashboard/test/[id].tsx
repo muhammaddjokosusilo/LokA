@@ -15,6 +15,15 @@ type Question = {
   options: Option[];
 };
 
+const shuffleArray = <T,>(array: T[]): T[] => {
+  const arr = [...array];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+};
+
 export default function TestOnline() {
   const { id } = useLocalSearchParams();
   const { width } = useWindowDimensions();
@@ -37,10 +46,13 @@ export default function TestOnline() {
       const qIds = qData.map((q: any) => q.id);
       const { data: oData } = await supabase.from('options').select('*').in('question_id', qIds);
       
-      const formatted = qData.map((q: any) => ({
-        ...q,
-        options: oData?.filter((o: any) => o.question_id === q.id) || []
-      }));
+      const formatted = qData.map((q: any) => {
+        const rawOptions = oData?.filter((o: any) => o.question_id === q.id) || [];
+        return {
+          ...q,
+          options: shuffleArray(rawOptions)
+        };
+      });
       setQuestions(formatted);
     }
     setLoading(false);
@@ -101,6 +113,13 @@ export default function TestOnline() {
     }
   };
 
+  const handleRetry = () => {
+    setAnswers({});
+    setSubmitted(false);
+    setScore(0);
+    fetchQuestions();
+  };
+
   if (loading) {
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
@@ -132,19 +151,36 @@ export default function TestOnline() {
           <Text style={{ textAlign: 'center', marginBottom: 20, color: '#555', lineHeight: 22 }}>
             {score >= 90 ? 'Selamat! Anda lulus dan dapat melanjutkan ke materi berikutnya.' : 'Anda belum mencapai nilai kelulusan minimum (90). Silakan ulas materi kembali.'}
           </Text>
-          <TouchableOpacity 
-            style={styles.primaryBtn} 
-            onPress={() => router.replace('/dashboard/materials')}
-          >
-            <Text style={styles.primaryBtnText}>Kembali ke Daftar Materi</Text>
-          </TouchableOpacity>
+          <View style={{ gap: 12, width: '100%', marginTop: 10 }}>
+            {score < 90 && (
+              <TouchableOpacity 
+                style={styles.secondaryBtn} 
+                onPress={handleRetry}
+              >
+                <Text style={styles.secondaryBtnText}>Ulangi Test</Text>
+              </TouchableOpacity>
+            )}
+            
+            <TouchableOpacity 
+              style={styles.primaryBtn} 
+              onPress={() => router.replace(`/dashboard/materials/${id}`)}
+            >
+              <Text style={styles.primaryBtnText}>Ulas Materi</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={[styles.primaryBtn, { backgroundColor: '#555' }]} 
+              onPress={() => router.replace('/dashboard/materials')}
+            >
+              <Text style={styles.primaryBtnText}>Kembali ke Daftar Materi</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </View>
     );
   }
 
   return (
-<<<<<<< HEAD
     <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
       <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
         <Text style={styles.backText}>← Kembali ke Materi</Text>
@@ -191,66 +227,6 @@ export default function TestOnline() {
         </TouchableOpacity>
       </View>
     </ScrollView>
-=======
-    <View style={{ flex: 1, backgroundColor: '#F5F7FA' }}>
-      {Platform.OS !== 'web' && (
-        <View style={styles.mobileHeader}>
-          <TouchableOpacity style={styles.mobileBackBtn} onPress={() => router.push(`/dashboard/materials/${id}`)}>
-            <Text style={styles.mobileBackIcon}>←</Text>
-          </TouchableOpacity>
-          <Text style={styles.mobileHeaderTitle} numberOfLines={1}>Test Online</Text>
-          <View style={{ width: 40 }} />
-        </View>
-      )}
-
-      <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.push(`/dashboard/materials/${id}`)}>
-          <Text style={styles.backText}>← Kembali ke Materi</Text>
-        </TouchableOpacity>
-
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.badge}>Modul {id}</Text>
-            <Text style={styles.title}>Test Online</Text>
-          </View>
-        </View>
-
-        <View style={[styles.mainLayout, isLargeScreen && styles.mainLayoutLarge]}>
-          {questions.map((q, index) => (
-            <View key={q.id} style={styles.questionCard}>
-              <Text style={styles.questionNum}>Pertanyaan {index + 1} dari {questions.length}</Text>
-              <Text style={styles.questionText}>{q.text}</Text>
-              
-              <View style={styles.optionsList}>
-                {q.options.map(opt => (
-                  <TouchableOpacity 
-                    key={opt.id} 
-                    style={[styles.optionItem, answers[q.id] === opt.id && styles.optionItemActive]}
-                    onPress={() => handleSelect(q.id, opt.id)}
-                  >
-                    <View style={[styles.radioOuter, answers[q.id] === opt.id && styles.radioOuterActive]}>
-                      {answers[q.id] === opt.id && <View style={styles.radioInner} />}
-                    </View>
-                    <Text style={[styles.optionText, answers[q.id] === opt.id && styles.optionTextActive]}>
-                      {opt.text}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </View>
-          ))}
-
-          <TouchableOpacity 
-            style={[styles.submitBtn, Object.keys(answers).length !== questions.length && styles.submitBtnDisabled]}
-            disabled={Object.keys(answers).length !== questions.length}
-            onPress={handleSubmit}
-          >
-            <Text style={styles.submitBtnText}>Kirim Jawaban</Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </View>
->>>>>>> ef5f88b (first commit)
   );
 }
 
@@ -282,43 +258,8 @@ const styles = StyleSheet.create({
   resultIcon: { fontSize: 60, marginBottom: 20 },
   resultTitle: { fontSize: 24, fontWeight: 'bold', color: '#2A1711', marginBottom: 12 },
   resultDesc: { fontSize: 16, color: '#555', textAlign: 'center', marginBottom: 10 },
-  primaryBtn: { backgroundColor: '#8B4513', paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8 },
-<<<<<<< HEAD
-  primaryBtnText: { color: '#FFF', fontWeight: 'bold', fontSize: 15 }
-=======
+  primaryBtn: { backgroundColor: '#8B4513', paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8, alignItems: 'center' },
   primaryBtnText: { color: '#FFF', fontWeight: 'bold', fontSize: 15 },
-  mobileHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#FFF',
-    paddingTop: Platform.OS === 'ios' ? 44 : 12,
-    paddingBottom: 12,
-    paddingHorizontal: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-  },
-  mobileBackBtn: {
-    padding: 8,
-    marginLeft: -8,
-  },
-  mobileBackIcon: {
-    fontSize: 24,
-    color: '#8B4513',
-    fontWeight: 'bold',
-  },
-  mobileHeaderTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#2A1711',
-    flex: 1,
-    textAlign: 'center',
-    marginHorizontal: 16,
-  },
->>>>>>> ef5f88b (first commit)
+  secondaryBtn: { borderWidth: 1, borderColor: '#8B4513', paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8, alignItems: 'center' },
+  secondaryBtnText: { color: '#8B4513', fontWeight: 'bold', fontSize: 15 }
 });

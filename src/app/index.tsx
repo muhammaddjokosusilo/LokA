@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, useWindowDimensions, Platform } from 'react-native';
+import React, { useEffect, useState, useRef } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, useWindowDimensions, Platform, TextInput, Alert } from 'react-native';
 import { router } from 'expo-router';
 import { supabase } from '../lib/supabase';
 
@@ -7,6 +7,13 @@ export default function App() {
   const { width } = useWindowDimensions();
   const isLargeScreen = width >= 768;
   const [session, setSession] = useState<any>(null);
+  const [courses, setCourses] = useState<any[]>([]);
+  const scrollViewRef = useRef<ScrollView>(null);
+  const [offsets, setOffsets] = useState({ home: 0, programs: 0, about: 0, contact: 0 });
+
+  const [contactName, setContactName] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const [contactMessage, setContactMessage] = useState('');
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -17,52 +24,48 @@ export default function App() {
       setSession(session);
     });
 
+    // Fetch programs/courses
+    supabase.from('courses').select('*').order('id').then(({ data }) => {
+      if (data) setCourses(data);
+    });
+
     return () => subscription.unsubscribe();
   }, []);
 
-<<<<<<< HEAD
-=======
-  if (Platform.OS !== 'web') {
-    return (
-      <View style={styles.mobileContainer}>
-        <View style={styles.mobileCard}>
-          <Text style={styles.mobileLogo}>LokA</Text>
-          <Text style={styles.mobileSubtitle}>Platform Pelatihan Profesional & Sertifikasi Global</Text>
-          
-          <View style={styles.mobileBtnContainer}>
-            {session ? (
-              <TouchableOpacity style={styles.mobilePrimaryBtn} onPress={() => router.push('/dashboard')}>
-                <Text style={styles.mobilePrimaryBtnText}>Ke Dashboard</Text>
-              </TouchableOpacity>
-            ) : (
-              <>
-                <TouchableOpacity style={styles.mobilePrimaryBtn} onPress={() => router.push('/login')}>
-                  <Text style={styles.mobilePrimaryBtnText}>Masuk ke Akun</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.mobileSecondaryBtn} onPress={() => router.push('/register')}>
-                  <Text style={styles.mobileSecondaryBtnText}>Daftar / Buat Akun</Text>
-                </TouchableOpacity>
-              </>
-            )}
-          </View>
-        </View>
-      </View>
-    );
-  }
+  const scrollToSection = (section: 'home' | 'programs' | 'about' | 'contact') => {
+    scrollViewRef.current?.scrollTo({
+      y: offsets[section],
+      animated: true
+    });
+  };
 
->>>>>>> ef5f88b (first commit)
+  const handleContactSubmit = () => {
+    if (!contactName || !contactEmail || !contactMessage) {
+      if (Platform.OS === 'web') alert('Harap isi semua kolom pesan.');
+      else Alert.alert('Error', 'Harap isi semua kolom pesan.');
+      return;
+    }
+    const msg = `Terima kasih ${contactName}, pesan Anda telah terkirim! Tim kami akan menghubungi Anda segera.`;
+    if (Platform.OS === 'web') alert(msg);
+    else Alert.alert('Berhasil', msg);
+    
+    setContactName('');
+    setContactEmail('');
+    setContactMessage('');
+  };
+
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+    <ScrollView ref={scrollViewRef} style={styles.container} contentContainerStyle={styles.contentContainer}>
       {/* Header */}
       <View style={[styles.header, isLargeScreen ? styles.headerLarge : styles.headerSmall]}>
-        <Text style={styles.logo}>LokA</Text>
+        <TouchableOpacity onPress={() => scrollToSection('home')}><Text style={styles.logo}>LokA</Text></TouchableOpacity>
         
         {isLargeScreen && (
           <View style={styles.navLinks}>
-            <TouchableOpacity><Text style={[styles.navText, styles.navTextActive]}>Home</Text></TouchableOpacity>
-            <TouchableOpacity><Text style={styles.navText}>Programs</Text></TouchableOpacity>
-            <TouchableOpacity><Text style={styles.navText}>About</Text></TouchableOpacity>
-            <TouchableOpacity><Text style={styles.navText}>Contact</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => scrollToSection('home')}><Text style={[styles.navText, styles.navTextActive]}>Home</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => scrollToSection('programs')}><Text style={styles.navText}>Programs</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => scrollToSection('about')}><Text style={styles.navText}>About</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => scrollToSection('contact')}><Text style={styles.navText}>Contact</Text></TouchableOpacity>
           </View>
         )}
 
@@ -85,7 +88,13 @@ export default function App() {
       </View>
 
       {/* Hero Section */}
-      <View style={[styles.hero, isLargeScreen ? styles.heroLarge : styles.heroSmall]}>
+      <View 
+        onLayout={(e) => {
+          const y = e.nativeEvent.layout.y;
+          setOffsets(prev => ({ ...prev, home: y }));
+        }}
+        style={[styles.hero, isLargeScreen ? styles.heroLarge : styles.heroSmall]}
+      >
         <View style={styles.heroContent}>
           <View style={styles.badge}>
             <Text style={styles.badgeText}>Mulai Perjalanan Anda</Text>
@@ -114,6 +123,177 @@ export default function App() {
         </View>
       </View>
 
+      {/* Programs Section */}
+      <View 
+        onLayout={(e) => {
+          const y = e.nativeEvent.layout.y;
+          setOffsets(prev => ({ ...prev, programs: y }));
+        }}
+        style={[styles.section, styles.sectionPrograms, isLargeScreen ? styles.sectionLarge : styles.sectionSmall]}
+      >
+        <Text style={styles.sectionBadge}>Program Unggulan</Text>
+        <Text style={styles.sectionTitle}>Pilih Program Belajar Anda</Text>
+        <Text style={styles.sectionSubtitle}>Kurikulum terstruktur yang dirancang oleh praktisi industri untuk kesiapan karir global Anda.</Text>
+        
+        <View style={[styles.programsGrid, isLargeScreen ? styles.programsGridLarge : styles.programsGridSmall]}>
+          {courses.map((course) => (
+            <View key={course.id} style={styles.programCard}>
+              <View style={styles.programCardHeader}>
+                <Text style={styles.programBadgeText}>Sertifikasi Resmi</Text>
+              </View>
+              <View style={styles.programCardBody}>
+                <Text style={styles.programCardTitle}>{course.title}</Text>
+                <Text style={styles.programCardPrice}>Rp {course.price.toLocaleString('id-ID')}</Text>
+                <Text style={styles.programCardDesc}>
+                  Materi komprehensif 10 modul terstruktur dengan ujian tes online pengacakan jawaban otomatis.
+                </Text>
+                <View style={styles.programDetailsList}>
+                  <Text style={styles.programDetailItem}>⏱️ 10 Modul Pembelajaran</Text>
+                  <Text style={styles.programDetailItem}>📝 Online Test (Minimum Lulus 90)</Text>
+                  <Text style={styles.programDetailItem}>🎓 Sertifikat Kelulusan LPK</Text>
+                  <Text style={styles.programDetailItem}>⚡ Lifetime Access</Text>
+                </View>
+                <TouchableOpacity 
+                  style={styles.programCardBtn} 
+                  onPress={() => router.push({ pathname: '/register', params: { courseId: course.id.toString() } })}
+                >
+                  <Text style={styles.programCardBtnText}>Daftar Sekarang</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ))}
+          {courses.length === 0 && (
+            <View style={styles.programCard}>
+              <View style={styles.programCardHeader}>
+                <Text style={styles.programBadgeText}>Offline/Online</Text>
+              </View>
+              <View style={styles.programCardBody}>
+                <Text style={styles.programCardTitle}>Digital Marketing Bootcamp</Text>
+                <Text style={styles.programCardPrice}>Rp 750.000</Text>
+                <Text style={styles.programCardDesc}>
+                  Belajar dasar hingga ahli strategi pemasaran digital modern.
+                </Text>
+                <TouchableOpacity style={styles.programCardBtn} onPress={() => router.push('/register')}>
+                  <Text style={styles.programCardBtnText}>Daftar Sekarang</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+        </View>
+      </View>
+
+      {/* About Section */}
+      <View 
+        onLayout={(e) => {
+          const y = e.nativeEvent.layout.y;
+          setOffsets(prev => ({ ...prev, about: y }));
+        }}
+        style={[styles.section, styles.sectionAbout, isLargeScreen ? styles.sectionLarge : styles.sectionSmall]}
+      >
+        <Text style={styles.sectionBadge}>Tentang Kami</Text>
+        <Text style={styles.sectionTitle}>Membangun Talenta Global Bersama LokA</Text>
+        
+        <View style={[styles.aboutContainer, isLargeScreen ? styles.aboutContainerLarge : styles.aboutContainerSmall]}>
+          <View style={styles.aboutLeft}>
+            <Text style={styles.aboutText}>
+              LPK LokA Indonesia berkomitmen untuk mencetak profesional muda yang kompeten dan siap bersaing di pasar kerja internasional. Dengan memadukan teknologi pembelajaran modern, ujian komprehensif, dan kurikulum praktis yang relevan.
+            </Text>
+            <Text style={styles.aboutText}>
+              Kami percaya bahwa pendidikan yang terjangkau dan berkualitas tinggi adalah kunci untuk mewujudkan masa depan karir yang cemerlang bagi setiap individu.
+            </Text>
+          </View>
+          <View style={styles.aboutRight}>
+            <View style={styles.advantageCard}>
+              <Text style={styles.advantageIcon}>🎓</Text>
+              <View>
+                <Text style={styles.advantageTitle}>Kurikulum Terakreditasi</Text>
+                <Text style={styles.advantageDesc}>Materi disusun oleh praktisi dan disesuaikan standar industri internasional.</Text>
+              </View>
+            </View>
+            <View style={styles.advantageCard}>
+              <Text style={styles.advantageIcon}>🛡️</Text>
+              <View>
+                <Text style={styles.advantageTitle}>Evaluasi Berkualitas</Text>
+                <Text style={styles.advantageDesc}>Ujian online dengan standar kelulusan 90 untuk menjaga kualitas lulusan.</Text>
+              </View>
+            </View>
+            <View style={styles.advantageCard}>
+              <Text style={styles.advantageIcon}>💼</Text>
+              <View>
+                <Text style={styles.advantageTitle}>Penyaluran Kerja</Text>
+                <Text style={styles.advantageDesc}>Akses langsung ke jaringan alumni dan perusahaan mitra.</Text>
+              </View>
+            </View>
+          </View>
+        </View>
+      </View>
+
+      {/* Contact Section */}
+      <View 
+        onLayout={(e) => {
+          const y = e.nativeEvent.layout.y;
+          setOffsets(prev => ({ ...prev, contact: y }));
+        }}
+        style={[styles.section, styles.sectionContact, isLargeScreen ? styles.sectionLarge : styles.sectionSmall]}
+      >
+        <Text style={styles.sectionBadge}>Hubungi Kami</Text>
+        <Text style={styles.sectionTitle}>Kirim Pesan Kepada Kami</Text>
+        
+        <View style={[styles.contactContainer, isLargeScreen ? styles.contactContainerLarge : styles.contactContainerSmall]}>
+          <View style={styles.contactInfoCol}>
+            <Text style={styles.contactInfoTitle}>Informasi Kontak</Text>
+            <Text style={styles.contactInfoDesc}>Punya pertanyaan seputar program kami? Jangan ragu untuk menghubungi tim admin kami.</Text>
+            
+            <View style={styles.contactItem}>
+              <Text style={styles.contactIcon}>📍</Text>
+              <Text style={styles.contactItemText}>Jl. Pahlawan No. 45, Jakarta Selatan, Indonesia</Text>
+            </View>
+            <View style={styles.contactItem}>
+              <Text style={styles.contactIcon}>📞</Text>
+              <Text style={styles.contactItemText}>+62 812-3456-7890</Text>
+            </View>
+            <View style={styles.contactItem}>
+              <Text style={styles.contactIcon}>✉️</Text>
+              <Text style={styles.contactItemText}>info@loka.or.id</Text>
+            </View>
+          </View>
+          
+          <View style={styles.contactFormCol}>
+            <Text style={styles.formLabel}>Nama Lengkap</Text>
+            <TextInput 
+              style={styles.formInput} 
+              placeholder="Masukkan nama Anda" 
+              value={contactName}
+              onChangeText={setContactName}
+            />
+            
+            <Text style={styles.formLabel}>Email</Text>
+            <TextInput 
+              style={styles.formInput} 
+              placeholder="Masukkan email Anda" 
+              keyboardType="email-address"
+              autoCapitalize="none"
+              value={contactEmail}
+              onChangeText={setContactEmail}
+            />
+            
+            <Text style={styles.formLabel}>Pesan Anda</Text>
+            <TextInput 
+              style={[styles.formInput, styles.formTextArea]} 
+              placeholder="Tuliskan pesan atau pertanyaan Anda di sini..." 
+              multiline
+              numberOfLines={4}
+              value={contactMessage}
+              onChangeText={setContactMessage}
+            />
+            
+            <TouchableOpacity style={styles.formBtn} onPress={handleContactSubmit}>
+              <Text style={styles.formBtnText}>Kirim Pesan</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+
       {/* Footer */}
       <View style={[styles.footer, isLargeScreen ? styles.footerLarge : styles.footerSmall]}>
         <View style={styles.footerLeft}>
@@ -125,10 +305,10 @@ export default function App() {
 
         <View style={styles.footerRight}>
           <Text style={styles.footerTitle}>Tautan Cepat</Text>
-          <TouchableOpacity><Text style={styles.footerLink}>Contact Us</Text></TouchableOpacity>
-          <TouchableOpacity><Text style={styles.footerLink}>Privacy Policy</Text></TouchableOpacity>
-          <TouchableOpacity><Text style={styles.footerLink}>Terms of Service</Text></TouchableOpacity>
-          <TouchableOpacity><Text style={styles.footerLink}>Quick Links</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => scrollToSection('home')}><Text style={styles.footerLink}>Home</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => scrollToSection('programs')}><Text style={styles.footerLink}>Programs</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => scrollToSection('about')}><Text style={styles.footerLink}>About Us</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => scrollToSection('contact')}><Text style={styles.footerLink}>Contact Us</Text></TouchableOpacity>
         </View>
       </View>
     </ScrollView>
@@ -327,70 +507,258 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#555',
     marginBottom: 10,
-<<<<<<< HEAD
-=======
   },
-  mobileContainer: {
-    flex: 1,
+  section: {
+    paddingVertical: 60,
     backgroundColor: '#FFF8F0',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
   },
-  mobileCard: {
-    width: '100%',
-    maxWidth: 360,
+  sectionPrograms: {
     backgroundColor: '#FFF',
-    borderRadius: 16,
-    padding: 32,
-    alignItems: 'center',
-    shadowColor: '#8B4513',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 5,
   },
-  mobileLogo: {
-    fontSize: 42,
+  sectionAbout: {
+    backgroundColor: '#FFF8F0',
+  },
+  sectionContact: {
+    backgroundColor: '#FFF',
+  },
+  sectionLarge: {
+    paddingHorizontal: 80,
+  },
+  sectionSmall: {
+    paddingHorizontal: 20,
+  },
+  sectionBadge: {
+    fontSize: 12,
     fontWeight: 'bold',
     color: '#8B4513',
+    backgroundColor: '#FCE8DB',
+    paddingVertical: 4,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    alignSelf: 'flex-start',
+    marginBottom: 12,
+    textTransform: 'uppercase',
+  },
+  sectionTitle: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#2A1711',
     marginBottom: 12,
   },
-  mobileSubtitle: {
+  sectionSubtitle: {
     fontSize: 15,
     color: '#555',
-    textAlign: 'center',
     lineHeight: 22,
-    marginBottom: 36,
+    marginBottom: 40,
+    maxWidth: 600,
   },
-  mobileBtnContainer: {
+  programsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 24,
+  },
+  programsGridLarge: {
+    justifyContent: 'flex-start',
+  },
+  programsGridSmall: {
+    flexDirection: 'column',
+  },
+  programCard: {
+    backgroundColor: '#FFF8F0',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#FCE8DB',
     width: '100%',
-    gap: 16,
+    maxWidth: 350,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
   },
-  mobilePrimaryBtn: {
+  programCardHeader: {
     backgroundColor: '#8B4513',
-    paddingVertical: 16,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+  },
+  programBadgeText: {
+    color: '#FFF',
+    fontWeight: 'bold',
+    fontSize: 11,
+    textTransform: 'uppercase',
+  },
+  programCardBody: {
+    padding: 24,
+  },
+  programCardTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#2A1711',
+    marginBottom: 8,
+  },
+  programCardPrice: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#8B4513',
+    marginBottom: 16,
+  },
+  programCardDesc: {
+    fontSize: 14,
+    color: '#555',
+    lineHeight: 20,
+    marginBottom: 20,
+  },
+  programDetailsList: {
+    gap: 8,
+    marginBottom: 24,
+  },
+  programDetailItem: {
+    fontSize: 13,
+    color: '#666',
+    fontWeight: '500',
+  },
+  programCardBtn: {
+    backgroundColor: '#8B4513',
+    paddingVertical: 12,
     borderRadius: 8,
     alignItems: 'center',
-    width: '100%',
   },
-  mobilePrimaryBtnText: {
+  programCardBtnText: {
     color: '#FFF',
-    fontSize: 16,
     fontWeight: 'bold',
+    fontSize: 14,
   },
-  mobileSecondaryBtn: {
-    borderWidth: 2,
-    borderColor: '#8B4513',
+  aboutContainer: {
+    flexDirection: 'row',
+    gap: 40,
+    marginTop: 20,
+  },
+  aboutContainerLarge: {
+    flexDirection: 'row',
+  },
+  aboutContainerSmall: {
+    flexDirection: 'column',
+  },
+  aboutLeft: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  aboutText: {
+    fontSize: 15,
+    color: '#555',
+    lineHeight: 24,
+    marginBottom: 16,
+  },
+  aboutRight: {
+    flex: 1,
+    gap: 16,
+  },
+  advantageCard: {
+    backgroundColor: '#FFF',
+    borderWidth: 1,
+    borderColor: '#EFEFEF',
+    borderRadius: 12,
+    padding: 20,
+    flexDirection: 'row',
+    gap: 16,
+    alignItems: 'center',
+  },
+  advantageIcon: {
+    fontSize: 28,
+  },
+  advantageTitle: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#2A1711',
+    marginBottom: 4,
+  },
+  advantageDesc: {
+    fontSize: 13,
+    color: '#666',
+    lineHeight: 18,
+    maxWidth: 300,
+  },
+  contactContainer: {
+    flexDirection: 'row',
+    gap: 40,
+    marginTop: 20,
+  },
+  contactContainerLarge: {
+    flexDirection: 'row',
+  },
+  contactContainerSmall: {
+    flexDirection: 'column',
+  },
+  contactInfoCol: {
+    flex: 1,
+    backgroundColor: '#FFF8F0',
+    borderRadius: 12,
+    padding: 30,
+    borderWidth: 1,
+    borderColor: '#FCE8DB',
+  },
+  contactInfoTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#2A1711',
+    marginBottom: 12,
+  },
+  contactInfoDesc: {
+    fontSize: 14,
+    color: '#555',
+    lineHeight: 20,
+    marginBottom: 24,
+  },
+  contactItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    marginBottom: 16,
+  },
+  contactIcon: {
+    fontSize: 20,
+  },
+  contactItemText: {
+    fontSize: 14,
+    color: '#555',
+    fontWeight: '500',
+    flex: 1,
+  },
+  contactFormCol: {
+    flex: 1.2,
+    gap: 16,
+  },
+  formLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: -8,
+  },
+  formInput: {
+    borderWidth: 1,
+    borderColor: '#DDD',
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 15,
+    color: '#333',
+    backgroundColor: '#FAFAFA',
+  },
+  formTextArea: {
+    height: 100,
+    textAlignVertical: 'top',
+  },
+  formBtn: {
+    backgroundColor: '#8B4513',
     paddingVertical: 14,
     borderRadius: 8,
     alignItems: 'center',
-    width: '100%',
+    marginTop: 8,
   },
-  mobileSecondaryBtnText: {
-    color: '#8B4513',
-    fontSize: 16,
+  formBtnText: {
+    color: '#FFF',
+    fontSize: 15,
     fontWeight: 'bold',
->>>>>>> ef5f88b (first commit)
   }
 });

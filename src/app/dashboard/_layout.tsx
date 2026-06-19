@@ -1,10 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions, Platform, Alert } from 'react-native';
 import { Slot, useRouter, usePathname } from 'expo-router';
-<<<<<<< HEAD
-=======
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
->>>>>>> ef5f88b (first commit)
 import { supabase } from '../../lib/supabase';
 
 export default function DashboardLayout() {
@@ -12,10 +8,6 @@ export default function DashboardLayout() {
   const isLargeScreen = width >= 768;
   const router = useRouter();
   const pathname = usePathname();
-<<<<<<< HEAD
-=======
-  const insets = useSafeAreaInsets();
->>>>>>> ef5f88b (first commit)
 
   const navItems = [
     { name: 'Beranda', path: '/dashboard', icon: '🏠' },
@@ -52,9 +44,22 @@ export default function DashboardLayout() {
       )}
       <TouchableOpacity 
         style={[isLargeScreen ? styles.navItemSidebar : styles.navItemBottom, isLargeScreen && { marginBottom: 20 }]}
-        onPress={async () => {
-          await supabase.auth.signOut();
-          router.replace('/');
+        onPress={() => {
+          const handleSignOut = async () => {
+            await supabase.auth.signOut();
+            router.replace('/');
+          };
+
+          if (Platform.OS === 'web') {
+            if (window.confirm('Apakah Anda yakin ingin keluar?')) {
+              handleSignOut();
+            }
+          } else {
+            Alert.alert('Konfirmasi Keluar', 'Apakah Anda yakin ingin keluar dari akun?', [
+              { text: 'Batal', style: 'cancel' },
+              { text: 'Keluar', style: 'destructive', onPress: handleSignOut },
+            ]);
+          }
         }}
       >
         <Text style={styles.navIcon}>🚪</Text>
@@ -85,17 +90,7 @@ export default function DashboardLayout() {
       </View>
 
       {!isLargeScreen && (
-<<<<<<< HEAD
         <View style={styles.bottomNav}>
-=======
-        <View style={[
-          styles.bottomNav, 
-          { 
-            height: 60 + Math.max(insets.bottom, 12), 
-            paddingBottom: Math.max(insets.bottom, 8) 
-          }
-        ]}>
->>>>>>> ef5f88b (first commit)
           <NavLinks />
         </View>
       )}
@@ -141,20 +136,14 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-<<<<<<< HEAD
     height: 70,
-=======
->>>>>>> ef5f88b (first commit)
     backgroundColor: '#FFF',
     flexDirection: 'row',
     justifyContent: 'space-around',
     alignItems: 'center',
     borderTopWidth: 1,
     borderTopColor: '#EFEFEF',
-<<<<<<< HEAD
     paddingBottom: Platform.OS === 'ios' ? 20 : 0,
-=======
->>>>>>> ef5f88b (first commit)
     elevation: 10,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: -2 },

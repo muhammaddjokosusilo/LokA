@@ -55,20 +55,9 @@ export default function AdminDocuments() {
 
   const openDocument = (url: string) => {
     if (!url) return;
-<<<<<<< HEAD
     // In a real app with Supabase Storage, we would use getPublicUrl or createSignedUrl
     // Assuming file_url is a public URL for now
     Linking.openURL(url).catch(e => {
-=======
-    
-    let targetUrl = url;
-    // Jika file berupa PDF, lapisi dengan Google Docs Viewer untuk kompabilitas Android/iOS
-    if (url.toLowerCase().endsWith('.pdf') || url.toLowerCase().includes('.pdf?') || url.toLowerCase().includes('/pdf')) {
-      targetUrl = `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(url)}`;
-    }
-    
-    Linking.openURL(targetUrl).catch(e => {
->>>>>>> ef5f88b (first commit)
        if (Platform.OS === 'web') alert('Tidak dapat membuka dokumen');
        else Alert.alert('Error', 'Tidak dapat membuka dokumen');
     });

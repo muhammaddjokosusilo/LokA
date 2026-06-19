@@ -24,7 +24,7 @@ export default function DashboardIndex() {
   const [documentsCount, setDocumentsCount] = useState(0);
   const [approvedDocsCount, setApprovedDocsCount] = useState(0);
   const [completedMaterials, setCompletedMaterials] = useState<any[]>([]);
-  const [nextMaterial, setNextMaterial] = useState<any>(null);
+  const [nextMaterials, setNextMaterials] = useState<any[]>([]);
   const [materiProgress, setMateriProgress] = useState(0);
   const [docProgress, setDocProgress] = useState(0);
   const [overallProgress, setOverallProgress] = useState(0);
@@ -115,8 +115,8 @@ export default function DashboardIndex() {
         const completed = materials.filter(m => completedIds.includes(m.id));
         setCompletedMaterials(completed.slice(0, 3)); // show top 3
 
-        const next = materials.find(m => !completedIds.includes(m.id));
-        setNextMaterial(next);
+        const nextList = materials.filter(m => !completedIds.includes(m.id)).slice(0, 5);
+        setNextMaterials(nextList);
 
         if (materials.length > 0) {
           matProg = Math.round((completed.length / materials.length) * 100);
@@ -207,16 +207,20 @@ export default function DashboardIndex() {
 
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>Materi Selanjutnya</Text>
-                {nextMaterial ? (
-                  <View style={styles.materialCard}>
-                    <View style={styles.materialIcon}><Text>📚</Text></View>
-                    <View style={styles.materialInfo}>
-                      <Text style={styles.materialTitle}>Modul {nextMaterial.order_index}: {nextMaterial.title}</Text>
-                      <Text style={styles.materialDesc}>Belum dipelajari</Text>
-                    </View>
-                    <TouchableOpacity style={styles.materialBtn} onPress={() => router.push(`/dashboard/materials/${nextMaterial.id}`)}>
-                      <Text style={styles.materialBtnText}>Mulai</Text>
-                    </TouchableOpacity>
+                {nextMaterials.length > 0 ? (
+                  <View style={{ gap: 12 }}>
+                    {nextMaterials.map((mat) => (
+                      <View key={mat.id} style={styles.materialCard}>
+                        <View style={styles.materialIcon}><Text>📚</Text></View>
+                        <View style={styles.materialInfo}>
+                          <Text style={styles.materialTitle}>Modul {mat.order_index}: {mat.title}</Text>
+                          <Text style={styles.materialDesc}>Belum dipelajari</Text>
+                        </View>
+                        <TouchableOpacity style={styles.materialBtn} onPress={() => router.push(`/dashboard/materials/${mat.id}`)}>
+                          <Text style={styles.materialBtnText}>Mulai</Text>
+                        </TouchableOpacity>
+                      </View>
+                    ))}
                   </View>
                 ) : (
                   <Text style={{ color: '#888', fontStyle: 'italic' }}>Anda telah menyelesaikan semua materi!</Text>
